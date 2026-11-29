@@ -1,4 +1,4 @@
-import { normalizeApplicant, applicantAggregate } from '@/lib/applicantData';
+import { normalizeApplicant, applicantAggregate, answerLabel, answerText } from '@/lib/applicantData';
 // src/pages/dashboard/ApplicantDetail.tsx
 
 import { useState, useEffect, useCallback } from "react";
@@ -198,7 +198,7 @@ const ApplicantDetail = () => {
   const aggregateDisplay = applicantAggregate(applicant) ?? 'Not provided';
 
   // Extract dynamic fields, excluding keys handled directly
-  const excludedKeys = ['fullName', 'full_name', 'phone', 'email', 'student_email', 'formerSchool', 'former_school', 'gender', 'dateOfBirth', 'date_of_birth'];
+  const excludedKeys = ['_fieldLabels', 'fullName', 'full_name', 'phone', 'email', 'student_email', 'formerSchool', 'former_school', 'gender', 'dateOfBirth', 'date_of_birth'];
   const customDataFields = Object.entries(applicant.application_data)
     .filter(([key, val]) => !excludedKeys.includes(key) && val !== null && val !== '');
 
@@ -275,8 +275,8 @@ const ApplicantDetail = () => {
                 {customDataFields.map(([key, value]) => (
                   <DetailItem
                     key={key}
-                    label={key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                    value={typeof value === "object" ? JSON.stringify(value) : String(value)}
+                    label={answerLabel(key, applicant.application_data)}
+                    value={answerText(value)}
                     icon={FileText}
                   />
                 ))}

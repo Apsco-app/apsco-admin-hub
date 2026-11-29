@@ -1,4 +1,4 @@
-import { applicantAggregate } from '@/lib/applicantData';
+import { applicantAggregate, normalizeApplicant, extraAnswerKeys, answerLabel, answerText } from '@/lib/applicantData';
 // src/pages/dashboard/Applicants.tsx
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -70,6 +70,7 @@ interface Applicant {
   former_school: string | null;
   student_email: string | null;
   phone: string | null;
+  application_data: Record<string, unknown>;
 }
 
 interface ClassItem {
@@ -121,6 +122,7 @@ const Applicants = () => {
     former_school: true,
     student_email: true,
     phone: true,
+    application_data: false,
     id: false, // Hidden by default
     actions: true,
   });
@@ -198,6 +200,7 @@ const Applicants = () => {
         former_school: a.former_school,
         student_email: a.student_email,
         phone: a.phone,
+        application_data: normalizeApplicant(a).application_data,
       }));
 
       setApplicants(formattedApplicants);
@@ -381,7 +384,7 @@ const Applicants = () => {
         new Set(
           data.flatMap((a: any) =>
             a.application_data && typeof a.application_data === 'object' && !Array.isArray(a.application_data)
-              ? Object.keys(a.application_data)
+              ? Object.keys(a.application_data).filter(key => key !== '_fieldLabels')
               : []
           )
         )
@@ -462,6 +465,11 @@ const Applicants = () => {
     return null;
   };
 
+  const extraKeys = [...new Set(applicants.flatMap(a => extraAnswerKeys(a.application_data)))];
+  const dynamicLabel = (key: string) => {
+    const row = applicants.find(a => (a.application_data?._fieldLabels as any)?.[key]);
+    return answerLabel(key, row?.application_data);
+  };
   const columns: { key: keyof Applicant | 'actions', label: string, sortable: boolean }[] = [
     { key: "full_name", label: "Applicant Name", sortable: true },
     { key: "class_name", label: "Class", sortable: false },
@@ -621,18 +629,19 @@ const Applicants = () => {
                   {renderSortIndicator(col.key as keyof Applicant)}
                 </TableHead>
               ))}
+              {extraKeys.map(key => <TableHead key={key} className="min-w-[160px]">{dynamicLabel(key)}</TableHead>)}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={columns.filter(col => columnVisibility[col.key]).length} className="h-24 text-center">
+                <TableCell colSpan={columns.filter(col => columnVisibility[col.key]).length + extraKeys.length} className="h-24 text-center">
                   <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" />
                 </TableCell>
               </TableRow>
             ) : applicants.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.filter(col => columnVisibility[col.key]).length} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={columns.filter(col => columnVisibility[col.key]).length + extraKeys.length} className="h-24 text-center text-muted-foreground">
                   No applicants found matching your criteria.
                 </TableCell>
               </TableRow>
@@ -698,6 +707,7 @@ const Applicants = () => {
                       </div>
                     </TableCell>
                   )}
+                  {extraKeys.map(key => <TableCell key={key} className="min-w-[160px] max-w-sm whitespace-normal break-words">{answerText(applicant.application_data?.[key])}</TableCell>)}
                 </TableRow>
               ))
             )}

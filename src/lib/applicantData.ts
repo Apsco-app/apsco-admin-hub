@@ -16,3 +16,19 @@ export function applicantAggregate(row: any): number | null {
  }
  return null;
 }
+
+export function answerText(value: unknown): string {
+ if (value === null || value === undefined || value === '') return 'Not provided';
+ if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+ if (Array.isArray(value)) return value.map(answerText).join(', ');
+ if (typeof value === 'object') return Object.entries(value).map(([k,v]) => `${k}: ${answerText(v)}`).join('; ');
+ return String(value);
+}
+export function answerLabel(key: string, payload: any): string {
+ const label = payload?._fieldLabels?.[key];
+ return typeof label === 'string' ? label : key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, s => s.toUpperCase());
+}
+export const baseAnswerKeys = new Set(['fullName','full_name','dateOfBirth','date_of_birth','gender','formerSchool','former_school','email','student_email','phone','_fieldLabels']);
+export function extraAnswerKeys(payload: any): string[] {
+ return Object.keys(payload || {}).filter(key => !baseAnswerKeys.has(key));
+}
