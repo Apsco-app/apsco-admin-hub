@@ -83,6 +83,7 @@ const DashboardLayout = () => {
         { name: 'Applicants', path: '/dashboard/applicants', icon: Users, requiredStatus: 'verified' },
         { name: 'Classes', path: '/dashboard/classes', icon: BookOpen, requiredStatus: 'verified' },
         { name: 'Admissions', path: '/dashboard/admissions-settings', icon: UserCheck, requiredStatus: 'verified' },
+        { name: 'Admission payments', path: '/dashboard/admission-payments', icon: CreditCard, requiredStatus: 'verified' },
         { name: 'Analytics', path: '/dashboard/analytics', icon: BarChart, requiredStatus: 'verified' },
         { name: 'Settings', path: '/dashboard/settings', icon: Settings, requiredStatus: 'verified' },
     ];

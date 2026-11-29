@@ -86,6 +86,7 @@ interface GlobalSettings {
   is_open: boolean;
   deadline_date: Date | undefined;
   decision_date: Date | undefined;
+  application_fee_amount: string;
 }
 
 const AdmissionsSettings = () => {
@@ -94,6 +95,7 @@ const AdmissionsSettings = () => {
 
   const [isSaving, setIsSaving] = useState(false);
   const [isDataLoading, setIsDataLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSavedState, setLastSavedState] = useState<{ global: GlobalSettings, classes: ClassSetting[] } | null>(null);
 
@@ -103,6 +105,7 @@ const AdmissionsSettings = () => {
     is_open: false,
     deadline_date: undefined,
     decision_date: undefined,
+    application_fee_amount: '0',
   });
 
   // Per-Class Settings State
@@ -116,6 +119,7 @@ const AdmissionsSettings = () => {
     }
 
     setIsDataLoading(true);
+    setLoadFailed(false);
 
     try {
       // 1. Fetch all classes and their field configs
@@ -130,6 +134,7 @@ const AdmissionsSettings = () => {
         .order('name', { ascending: true });
 
       if (classError) {
+        setLoadFailed(true);
         console.error("Error fetching class settings:", classError);
         toast({
           title: "Error",
@@ -160,30 +165,32 @@ const AdmissionsSettings = () => {
       // 2. Fetch Global Admission Settings (including decision_date)
       const { data: globalData, error: globalError } = await supabase
         .from('admissions_settings')
-        .select('id, is_open, deadline_date, decision_date')
+        .select('id, is_open, deadline_date, decision_date, application_fee_amount')
         .eq('school_id', schoolId)
         .maybeSingle();
 
       let loadedGlobal: GlobalSettings;
       if (globalError) {
+        setLoadFailed(true);
         console.error("Error fetching global settings:", globalError);
         toast({
           title: "Data Load Error",
           description: `Global Settings: ${globalError.message} (Code: ${globalError.code})`,
           variant: "destructive"
         });
-        loadedGlobal = { settings_id: null, is_open: false, deadline_date: undefined, decision_date: undefined };
+        loadedGlobal = { settings_id: null, is_open: false, deadline_date: undefined, decision_date: undefined, application_fee_amount: '0' };
         setGlobalSettings(loadedGlobal);
       } else if (globalData) {
         loadedGlobal = {
           settings_id: globalData.id,
+          application_fee_amount: String(globalData.application_fee_amount),
           is_open: globalData.is_open,
           deadline_date: globalData.deadline_date ? new Date(globalData.deadline_date) : undefined,
           decision_date: globalData.decision_date ? new Date(globalData.decision_date) : undefined,
         };
         setGlobalSettings(loadedGlobal);
       } else {
-        loadedGlobal = { settings_id: null, is_open: false, deadline_date: undefined, decision_date: undefined };
+        loadedGlobal = { settings_id: null, is_open: false, deadline_date: undefined, decision_date: undefined, application_fee_amount: '0' };
         setGlobalSettings(loadedGlobal);
       }
 
@@ -209,6 +216,7 @@ const AdmissionsSettings = () => {
         });
       }
     } catch (error: any) {
+      setLoadFailed(true);
       console.error("Unexpected error loading settings:", error);
       toast({
         title: "System Error",
@@ -229,17 +237,18 @@ const AdmissionsSettings = () => {
     if (lastSavedState) {
       const globalChanged =
         globalSettings.is_open !== lastSavedState.global.is_open ||
+        globalSettings.application_fee_amount !== lastSavedState.global.application_fee_amount ||
         globalSettings.deadline_date?.getTime() !== lastSavedState.global.deadline_date?.getTime() ||
         globalSettings.decision_date?.getTime() !== lastSavedState.global.decision_date?.getTime();
 
       const classesChanged = JSON.stringify(classSettings.map(c => ({
         id: c.id,
         is_admissions_enabled: c.is_admissions_enabled,
-        enabled_fields: c.enabled_fields.sort()
+        enabled_fields: [...c.enabled_fields].sort()
       }))) !== JSON.stringify(lastSavedState.classes.map(c => ({
         id: c.id,
         is_admissions_enabled: c.is_admissions_enabled,
-        enabled_fields: c.enabled_fields.sort()
+        enabled_fields: [...c.enabled_fields].sort()
       })));
 
       setHasUnsavedChanges(globalChanged || classesChanged);
@@ -300,6 +309,14 @@ const AdmissionsSettings = () => {
       });
       return;
     }
+    if (loadFailed) {
+      toast({ title: "Refresh required", description: "Load your saved settings before making changes.", variant: "destructive" });
+      return;
+    }
+    if (!/^\d+$/.test(globalSettings.application_fee_amount) || Number(globalSettings.application_fee_amount) > 100000000) {
+      toast({ title: "Check application fee", description: "Enter a whole UGX amount between 0 and 100,000,000. Use 0 for free applications.", variant: "destructive" });
+      return;
+    }
     setIsSaving(true);
     let success = true;
 
@@ -307,6 +324,8 @@ const AdmissionsSettings = () => {
       // 1. Save Global Admissions Settings (UPSERT)
       const globalPayload = {
         school_id: schoolId,
+        application_fee_amount: Number(globalSettings.application_fee_amount),
+        application_fee_currency: 'UGX',
         is_open: globalSettings.is_open,
         deadline_date: globalSettings.deadline_date ? format(globalSettings.deadline_date, 'yyyy-MM-dd') : null,
         decision_date: globalSettings.decision_date ? format(globalSettings.decision_date, 'yyyy-MM-dd') : null,
@@ -461,7 +480,7 @@ const AdmissionsSettings = () => {
           </Button>
           <Button
             onClick={handleSave}
-            disabled={isSaving || (!hasUnsavedChanges && !isDataLoading)}
+            disabled={isSaving || loadFailed || (!hasUnsavedChanges && !isDataLoading)}
             variant={hasUnsavedChanges ? "default" : "outline"}
           >
             {isSaving ? (
@@ -592,11 +611,54 @@ const AdmissionsSettings = () => {
         </div>
       </div>
 
-      {/* Step 2: Per-Class Configuration */}
+      {loadFailed && (
+        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          Some settings could not be loaded. Refresh to try again before saving.
+        </p>
+      )}
+
+      {/* Application fee */}
+      <section className="space-y-4" aria-labelledby="application-fee-heading">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">2</div>
+          <h2 id="application-fee-heading" className="text-lg font-semibold">Application Fee</h2>
+        </div>
+        <div className="rounded-xl border border-border bg-background p-6 sm:ml-11 space-y-5">
+          <div>
+            <Label htmlFor="application-fee" className="font-medium">Amount per application</Label>
+            <p id="application-fee-help" className="text-sm text-muted-foreground mt-1">
+              Students see this fee before applying and pay after completing their details. Enter 0 to accept applications for free.
+            </p>
+          </div>
+          <div className="flex items-center rounded-lg border border-input bg-background focus-within:ring-2 focus-within:ring-ring overflow-hidden max-w-sm">
+            <span className="px-4 text-sm font-semibold text-muted-foreground">UGX</span>
+            <input id="application-fee" type="number" min="0" max="100000000" step="1" inputMode="numeric"
+              aria-describedby="application-fee-help" value={globalSettings.application_fee_amount}
+              onChange={(event) => handleGlobalSettingChange('application_fee_amount', event.target.value)}
+              disabled={isSaving || loadFailed}
+              className="w-full min-w-0 border-l border-input bg-transparent px-4 py-3 text-lg font-semibold outline-none disabled:opacity-50" />
+          </div>
+          <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Student preview</p>
+            <p className="mt-2 text-2xl font-bold text-foreground">
+              {/^\d+$/.test(globalSettings.application_fee_amount) && Number(globalSettings.application_fee_amount) <= 100000000
+                ? Number(globalSettings.application_fee_amount) === 0 ? 'Free to apply' : `UGX ${Number(globalSettings.application_fee_amount).toLocaleString()}`
+                : 'Enter a valid amount'}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">Payment is collected securely through Flutterwave.</p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            APSCO receives 2% of each application fee, rounded to the nearest shilling. The balance is sent to your verified school subaccount, less Flutterwave processing charges. Contact APSCO to enable your payout account.
+          </p>
+          <p className="text-xs text-muted-foreground">Fee changes apply to new checkouts. Applications with an existing payment keep their original fee.</p>
+        </div>
+      </section>
+
+      {/* Step 3: Per-Class Configuration */}
       <div className="space-y-4">
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
-            2
+            3
           </div>
           <h2 className="text-lg font-semibold">Per-Class Admissions and Fields</h2>
         </div>

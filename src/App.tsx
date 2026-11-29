@@ -14,6 +14,7 @@ import CreateSchool from "./pages/dashboard/CreateSchool";
 import Applicants from "./pages/dashboard/Applicants";
 import ApplicantDetail from "./pages/dashboard/ApplicantDetail";
 import Classes from "./pages/dashboard/Classes";
+import AdmissionPayments from "./pages/dashboard/AdmissionPayments";
 import AdmissionsSettings from "./pages/dashboard/AdmissionsSettings";
 import Analytics from "./pages/dashboard/Analytics";
 import Payments from "./pages/dashboard/Payments";
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="applicants" element={<Applicants />} />
               <Route path="applicants/:id" element={<ApplicantDetail />} />
               <Route path="classes" element={<Classes />} />
+              <Route path="admission-payments" element={<AdmissionPayments />} />
               <Route path="admissions-settings" element={<AdmissionsSettings />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="payments" element={<Payments />} />
