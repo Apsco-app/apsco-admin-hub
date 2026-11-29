@@ -317,6 +317,15 @@ const AdmissionsSettings = () => {
       toast({ title: "Check application fee", description: "Enter a whole UGX amount between 0 and 100,000,000. Use 0 for free applications.", variant: "destructive" });
       return;
     }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (globalSettings.is_open && globalSettings.deadline_date && format(globalSettings.deadline_date, 'yyyy-MM-dd') < today) {
+      toast({ title: 'Choose a new closing date', description: 'The closing date has passed. Change it or remove it before opening applications.', variant: 'destructive' });
+      return;
+    }
+    if (globalSettings.is_open && !classSettings.some(c => c.is_admissions_enabled)) {
+      toast({ title: 'Choose at least one class', description: 'Turn on a class below so students have somewhere to apply.', variant: 'destructive' });
+      return;
+    }
     setIsSaving(true);
     let success = true;
 
@@ -340,7 +349,7 @@ const AdmissionsSettings = () => {
 
       if (globalError) {
         console.error("Global settings save failed:", globalError);
-        toast({ title: "Error", description: `Failed to save global settings: ${globalError.message}`, variant: "destructive" });
+        toast({ title: "Error", description: "We could not save your school settings. Check your connection and try again.", variant: "destructive" });
         success = false;
       } else {
         if (globalUpdate && !globalSettings.settings_id) {
@@ -353,7 +362,7 @@ const AdmissionsSettings = () => {
           .eq('id', schoolId);
 
         if (schoolUpdateError) {
-          console.error("Failed to sync with schools table:", schoolUpdateError);
+          throw schoolUpdateError;
         }
       }
 
@@ -385,9 +394,14 @@ const AdmissionsSettings = () => {
 
       if (configError) {
         console.error("Class settings save failed:", configError);
-        toast({ title: "Error", description: `Failed to save class configurations: ${configError.message}`, variant: "destructive" });
+        toast({ title: "Error", description: "Some class settings were not saved. Please try saving again.", variant: "destructive" });
         success = false;
       } else if (configUpdates) {
+        for (const c of classSettings) {
+          const { error } = await supabase.from('classes')
+            .update({ accepting_applications: c.is_admissions_enabled }).eq('id', c.id).eq('school_id', schoolId);
+          if (error) throw error;
+        }
         setClassSettings(prev => {
           const updated = prev.map(c => {
             const saved = configUpdates.find((u: any) => u.class_id === c.id);
@@ -411,12 +425,7 @@ const AdmissionsSettings = () => {
           return updated;
         });
 
-        for (const c of classSettings) {
-          await supabase
-            .from('classes')
-            .update({ accepting_applications: c.is_admissions_enabled })
-            .eq('id', c.id);
-        }
+
       }
 
       if (success) {
@@ -426,7 +435,7 @@ const AdmissionsSettings = () => {
       console.error("Unexpected error saving settings:", error);
       toast({
         title: "Save Failed",
-        description: `Unexpected error: ${error.message || error}`,
+        description: "Some changes may not have saved. Check your connection and press Save Changes again.",
         variant: "destructive"
       });
     } finally {
@@ -438,7 +447,7 @@ const AdmissionsSettings = () => {
     return (
       <div className="flex flex-col items-center justify-center h-[50vh]">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="mt-3 text-lg text-muted-foreground">Loading admissions configuration...</p>
+        <p className="mt-3 text-lg text-muted-foreground">Loading your admissions settings…</p>
       </div>
     );
   }
@@ -459,7 +468,7 @@ const AdmissionsSettings = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Admissions Settings</h1>
-          <p className="text-muted-foreground">Configure your admissions preferences</p>
+          <p className="text-muted-foreground">Choose when students can apply, how much they pay and the information you need.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -503,22 +512,27 @@ const AdmissionsSettings = () => {
         </div>
       </div>
 
+      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5" role="status">
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">What students will see {hasUnsavedChanges ? 'after you save' : ''}</p>
+        <p className="mt-2 text-lg font-semibold">{!globalSettings.is_open ? 'Applications are closed' : globalSettings.deadline_date && new Date(format(globalSettings.deadline_date, 'yyyy-MM-dd') + 'T23:59:59.999+03:00').getTime() < Date.now() ? 'Applications are closed — the closing date has passed' : !classSettings.some(c => c.is_admissions_enabled) ? 'Choose a class before opening applications' : 'Applications are open'}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{classSettings.filter(c => c.is_admissions_enabled).length} classes accepting applications. Changes take effect when you press Save Changes.</p>
+      </div>
       {/* Step 1: Admissions Status */}
       <div className="space-y-4">
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
             1
           </div>
-          <h2 className="text-lg font-semibold">Admissions Status & Key Dates</h2>
+          <h2 className="text-lg font-semibold">When can students apply?</h2>
         </div>
-        <div className="bg-background rounded-xl border border-border p-6 ml-11">
+        <div className="bg-background rounded-xl border border-border p-4 sm:p-6 sm:ml-11">
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="admissions-toggle" className="font-medium">
-                Admissions Open Globally
+                Accept new applications
               </Label>
               <p className="text-sm text-muted-foreground">
-                When disabled, no applications can be submitted, regardless of per-class settings.
+                Turn this on, choose the classes accepting students below, then press Save Changes.
               </p>
             </div>
             <Switch
@@ -562,10 +576,11 @@ const AdmissionsSettings = () => {
                 </PopoverContent>
               </Popover>
               <p className="text-xs text-muted-foreground">
-                Applications will be automatically closed after this date.
+                Students can apply until the end of this day (Uganda time). Leave blank if you have no closing date.
               </p>
             </div>
 
+            {globalSettings.deadline_date && <Button variant="ghost" disabled={isSaving} onClick={() => handleGlobalSettingChange('deadline_date', undefined)}>Remove closing date</Button>}
             {/* Decision Release Date */}
             <div className="space-y-2">
               <Label className="font-medium block">Decision Release Date</Label>
@@ -648,7 +663,7 @@ const AdmissionsSettings = () => {
             <p className="mt-2 text-sm text-muted-foreground">Payment is collected securely through Flutterwave.</p>
           </div>
           <p className="text-sm text-muted-foreground">
-            APSCO receives 2% of each application fee, rounded to the nearest shilling. The balance is sent to your verified school subaccount, less Flutterwave processing charges. Contact APSCO to enable your payout account.
+            APSCO receives 2% of each application fee, rounded to the nearest shilling. The remaining amount goes to your school, after Flutterwave payment charges. Contact APSCO to set up the bank account where your school will receive payments.
           </p>
           <p className="text-xs text-muted-foreground">Fee changes apply to new checkouts. Applications with an existing payment keep their original fee.</p>
         </div>
@@ -660,17 +675,17 @@ const AdmissionsSettings = () => {
           <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
             3
           </div>
-          <h2 className="text-lg font-semibold">Per-Class Admissions and Fields</h2>
+          <h2 className="text-lg font-semibold">Choose classes and application questions</h2>
         </div>
-        <div className="bg-background rounded-xl border border-border p-6 ml-11 space-y-6">
+        <div className="bg-background rounded-xl border border-border p-4 sm:p-6 sm:ml-11 space-y-6">
           <p className="text-sm text-muted-foreground">
-            Control admissions status and required fields for each class level individually.
+            Open each class below. Turn on the classes accepting students and tick the information you need from families.
           </p>
 
           <div className="space-y-4">
             {classSettings.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground border border-dashed rounded-lg">
-                No classes found. Please create classes in the **Classes** section first.
+                No classes yet. Go to Classes in the menu and add a class, then return here.
               </div>
             ) : (
               classSettings.map((classItem) => (
@@ -704,7 +719,7 @@ const AdmissionsSettings = () => {
                       <div className="flex items-center justify-between py-2 border-b border-border">
                         <Label htmlFor={`class-toggle-${classItem.id}`} className="font-medium">
                           Admissions Open for {classItem.name}
-                          <p className="text-xs text-muted-foreground">Override global status to close admissions for this class only.</p>
+                          <p className="text-xs text-muted-foreground">Students can apply to this class only when the school is also accepting applications.</p>
                         </Label>
                         <Switch
                           id={`class-toggle-${classItem.id}`}
