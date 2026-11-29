@@ -1,3 +1,4 @@
+import { applicantAggregate } from '@/lib/applicantData';
 // src/pages/dashboard/Applicants.tsx
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -145,6 +146,7 @@ const Applicants = () => {
         status, 
         application_date,
         aggregates,
+        application_data,
         best_aggregate,
         date_of_birth,
         gender,
@@ -154,7 +156,7 @@ const Applicants = () => {
         classes (name)
       `, { count: 'exact' }) // Request exact count
       .eq('school_id', schoolId)
-      .order(sortColumn, { ascending: sortDirection === 'asc' })
+      .order(sortColumn === 'aggregates' ? 'best_aggregate' : sortColumn, { ascending: sortDirection === 'asc' })
       .range(from, to);
 
     // Apply filters
@@ -189,7 +191,7 @@ const Applicants = () => {
         full_name: a.full_name,
         application_date: a.application_date,
         status: a.status as ApplicantStatus,
-        aggregates: a.best_aggregate !== null ? a.best_aggregate : (a.aggregates?.pleAggregates || a.aggregates?.ple_aggregate || a.aggregates?.o_level_points || null),
+        aggregates: applicantAggregate(a),
         class_name: a.classes?.name || 'N/A',
         date_of_birth: a.date_of_birth,
         gender: a.gender,
@@ -344,7 +346,7 @@ const Applicants = () => {
           classes (name)
         `)
         .eq('school_id', schoolId)
-        .order(sortColumn, { ascending: sortDirection === 'asc' });
+        .order(sortColumn === 'aggregates' ? 'best_aggregate' : sortColumn, { ascending: sortDirection === 'asc' });
 
       // Apply filters
       if (statusFilter !== "all") {
@@ -354,6 +356,8 @@ const Applicants = () => {
       if (classFilter !== "all") {
         query = query.eq('class_id', classFilter);
       }
+
+      if (maxAggregate !== '') query = query.lte('best_aggregate', maxAggregate);
 
       if (searchQuery.trim()) {
         query = query.ilike('full_name', `%${searchQuery.trim()}%`);
@@ -392,7 +396,7 @@ const Applicants = () => {
       const csvRows = data.map((a: any) => {
         const name = `"${(a.full_name || "").replace(/"/g, '""')}"`;
         const className = `"${(a.classes?.name || 'N/A').replace(/"/g, '""')}"`;
-        const aggregatesVal = a.best_aggregate !== null ? a.best_aggregate : (a.aggregates?.pleAggregates || a.aggregates?.ple_aggregate || a.aggregates?.o_level_points);
+        const aggregatesVal = applicantAggregate(a);
         const aggregates = `"${aggregatesVal !== undefined && aggregatesVal !== null ? String(aggregatesVal).replace(/"/g, '""') : 'N/A'}"`;
         const status = `"${(a.status || "").replace(/"/g, '""')}"`;
         const dob = `"${a.date_of_birth ? new Date(a.date_of_birth).toLocaleDateString().replace(/"/g, '""') : 'N/A'}"`;
@@ -637,7 +641,7 @@ const Applicants = () => {
                 <TableRow key={applicant.id} className="hover:bg-muted/50 transition-colors">
                   {columnVisibility.full_name && <TableCell className="font-medium min-w-[200px]">{applicant.full_name}</TableCell>}
                   {columnVisibility.class_name && <TableCell>{applicant.class_name}</TableCell>}
-                  {columnVisibility.aggregates && <TableCell>{applicant.aggregates || 'N/A'}</TableCell>}
+                  {columnVisibility.aggregates && <TableCell>{applicant.aggregates ?? 'Not provided'}</TableCell>}
                   {columnVisibility.status && (
                     <TableCell>
                       <span

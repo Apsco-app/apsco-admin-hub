@@ -1,3 +1,4 @@
+import { normalizeApplicant, applicantAggregate } from '@/lib/applicantData';
 // src/pages/dashboard/ApplicantDetail.tsx
 
 import { useState, useEffect, useCallback } from "react";
@@ -95,21 +96,7 @@ const ApplicantDetail = () => {
 
     const { data, error } = await supabase
       .from('applicants')
-      .select(`
-        id, 
-        full_name, 
-        date_of_birth,
-        gender,
-        student_email,
-        phone,
-        status, 
-        application_date,
-        former_school,
-        aggregates,
-        application_data,
-        classes (name),
-        profiles (full_name, phone, email)
-      `)
+      .select('*, classes(name)')
       .eq('id', applicantId)
       .eq('school_id', schoolId)
       .single();
@@ -120,7 +107,7 @@ const ApplicantDetail = () => {
       setApplicant(null);
     } else if (data) {
       const class_name = Array.isArray(data.classes) ? (data.classes[0] as any)?.name : (data.classes as any)?.name;
-      const profile = Array.isArray(data.profiles) ? (data.profiles[0] as any) : (data.profiles as any);
+      const normalized = normalizeApplicant(data);
 
       setApplicant({
         id: data.id,
@@ -133,12 +120,12 @@ const ApplicantDetail = () => {
         application_date: data.application_date,
         class_name: class_name || 'N/A',
         former_school: data.former_school,
-        aggregates: data.aggregates || {},
-        application_data: data.application_data || {},
+        aggregates: { ...(data.aggregates || {}), ple_aggregate: applicantAggregate(data) },
+        application_data: normalized.application_data,
 
-        guardian_name: profile?.full_name || 'N/A',
-        guardian_phone: profile?.phone || 'N/A',
-        guardian_email: profile?.email || 'N/A',
+        guardian_name: normalized.application_data.parentName || 'Not provided',
+        guardian_phone: normalized.application_data.guardianPhone || 'Not collected separately',
+        guardian_email: normalized.application_data.guardianEmail || 'Not collected separately',
       });
     }
 
@@ -208,9 +195,7 @@ const ApplicantDetail = () => {
     currentStatus === "rejected" ? "text-destructive bg-destructive/10 border-destructive/30" :
       "text-warning bg-warning/10 border-warning/30";
 
-  const aggregateDisplay = applicant.aggregates?.ple_aggregate ||
-    applicant.aggregates?.uce_aggregates ||
-    'N/A';
+  const aggregateDisplay = applicantAggregate(applicant) ?? 'Not provided';
 
   // Extract dynamic fields, excluding keys handled directly
   const excludedKeys = ['fullName', 'full_name', 'phone', 'email', 'student_email', 'formerSchool', 'former_school', 'gender', 'dateOfBirth', 'date_of_birth'];
@@ -291,7 +276,7 @@ const ApplicantDetail = () => {
                   <DetailItem
                     key={key}
                     label={key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                    value={String(value)}
+                    value={typeof value === "object" ? JSON.stringify(value) : String(value)}
                     icon={FileText}
                   />
                 ))}
