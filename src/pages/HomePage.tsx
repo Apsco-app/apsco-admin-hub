@@ -28,7 +28,7 @@ import {
   Building2,
 } from "lucide-react";
 import apscoIcon from "@/assets/apsco-icon.png";
-import phoneScreen from "@/assets/PhoneScreen.png";
+import PhoneShowcase from "./PhoneShowcase";
 import { Helmet } from "react-helmet-async";
 
 const HomePage = () => {
@@ -243,20 +243,8 @@ const HomePage = () => {
               </div>
 
             </div>
-            <div className="relative flex justify-center lg:justify-end">
-              <div className="relative">
-                {/* Actual APSCO app screen */}
-                <img
-                  src={phoneScreen}
-                  alt="APSCO app home screen showing school search and featured schools"
-                  width={1344}
-                  height={2992}
-                  className="relative z-10 block w-[280px] max-w-full h-auto rounded-[2.5rem] shadow-2xl"
-                />
-                {/* Decorative elements */}
-                <div className="absolute -top-6 -right-6 w-24 h-24 bg-primary/20 rounded-full blur-2xl" />
-                <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-accent rounded-full blur-2xl" />
-              </div>
+            <div className="relative flex justify-center lg:justify-end lg:pr-12 xl:pr-16">
+              <PhoneShowcase />
             </div>
           </div>
         </div>
