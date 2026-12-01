@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import homeScreen from "@/assets/PhoneScreen.png";
 import discoverScreen from "@/assets/Discover.png";
 import applicationsScreen from "@/assets/Applications.png";
@@ -15,7 +14,7 @@ const screens = [
 
 const PhoneShowcase = () => {
   const [activeScreen, setActiveScreen] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -31,71 +30,61 @@ const PhoneShowcase = () => {
   }, []);
 
   useEffect(() => {
-    if (isPaused || isHovered || reduceMotion || !loadedScreens[nextScreen]) return;
+    if (hasInteracted || isHovered || reduceMotion || !loadedScreens[nextScreen]) return;
     const timeout = window.setTimeout(() => setActiveScreen(nextScreen), 6000);
     return () => window.clearTimeout(timeout);
-  }, [activeScreen, isPaused, isHovered, reduceMotion, loadedScreens, nextScreen]);
+  }, [activeScreen, hasInteracted, isHovered, reduceMotion, loadedScreens, nextScreen]);
 
   return (
     <div
       className={styles.phoneStage}
       role="region"
-      aria-roledescription="carousel"
       aria-label="APSCO app preview"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      data-interactive={hasInteracted}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setIsHovered(true);
+      }}
+      onPointerLeave={() => setIsHovered(false)}
+      onFocusCapture={() => setHasInteracted(true)}
     >
       <div className={styles.phoneGlow} aria-hidden="true" />
       <div className={styles.phoneFrame}>
-        <div className={styles.phoneScreens} aria-live="off">
-          {screens.map((screen, index) => (
-            <img
-              key={screen.name}
-              src={screen.src}
-              alt={screen.alt}
-              width={1344}
-              height={2992}
-              aria-hidden={index !== activeScreen}
-              className={`${styles.phoneScreen} ${index === activeScreen ? styles.phoneScreenActive : ""}`}
-              onLoad={() => setLoadedScreens((loaded) => {
-                if (loaded[index]) return loaded;
-                const next = [...loaded];
-                next[index] = true;
-                return next;
-              })}
-            />
-          ))}
+        <div className={styles.phoneScreens}>
+          <div className={styles.screenImages} aria-live={hasInteracted ? "polite" : "off"}>
+            {screens.map((screen, index) => (
+              <img
+                key={screen.name}
+                src={screen.src}
+                alt={screen.alt}
+                width={1344}
+                height={2992}
+                aria-hidden={index !== activeScreen}
+                className={`${styles.phoneScreen} ${index === activeScreen ? styles.phoneScreenActive : ""}`}
+                onLoad={() => setLoadedScreens((loaded) => {
+                  if (loaded[index]) return loaded;
+                  const next = [...loaded];
+                  next[index] = true;
+                  return next;
+                })}
+              />
+            ))}
+          </div>
+          <nav className={styles.phoneNavigation} aria-label="App preview navigation">
+            {screens.map((screen, index) => (
+              <button
+                key={screen.name}
+                type="button"
+                className={styles.phoneNavButton}
+                aria-label={`${screen.name} screen`}
+                aria-pressed={index === activeScreen}
+                onClick={() => {
+                  setActiveScreen(index);
+                  setHasInteracted(true);
+                }}
+              />
+            ))}
+          </nav>
         </div>
-      </div>
-      <div className={styles.phoneControls}>
-        <div className="flex items-center" role="group" aria-label="Choose an app screen">
-          {screens.map((screen, index) => (
-            <button
-              key={screen.name}
-              type="button"
-              className={styles.screenButton}
-              aria-label={`Show ${screen.name} screen`}
-              aria-pressed={index === activeScreen}
-              onClick={() => {
-                setActiveScreen(index);
-                setIsPaused(true);
-              }}
-            >
-              <span className={styles.screenDot} />
-            </button>
-          ))}
-        </div>
-        <span className="w-24 text-sm text-muted-foreground">{screens[activeScreen].name}</span>
-        {!reduceMotion && (
-          <button
-            type="button"
-            className={styles.screenButton}
-            aria-label={isPaused ? "Play app preview" : "Pause app preview"}
-            onClick={() => setIsPaused((paused) => !paused)}
-          >
-            {isPaused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
-          </button>
-        )}
       </div>
     </div>
   );

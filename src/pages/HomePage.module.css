@@ -38,11 +38,17 @@
 }
 
 .phoneScreens {
-  display: grid;
+  position: relative;
   overflow: hidden;
   aspect-ratio: 1344 / 2992;
   border-radius: 40px;
   background: white;
+}
+
+.screenImages {
+  display: grid;
+  width: 100%;
+  height: 100%;
 }
 
 .phoneScreen {
@@ -60,50 +66,44 @@
   opacity: 1;
 }
 
-.phoneControls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
+.phoneStage[data-interactive="true"] .phoneScreen {
+  transition-duration: 180ms;
 }
 
-.screenButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 36px;
-  border-radius: 999px;
-  color: hsl(var(--muted-foreground));
+.phoneNavigation {
+  /* Match the navigation bar in each 1344 x 2992 screenshot. */
+  position: absolute;
+  z-index: 1;
+  left: 3.571429%;
+  right: 3.571429%;
+  top: 86.363636%;
+  height: 7.820856%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.screenButton:hover {
-  background: hsl(var(--primary) / 0.08);
-  color: hsl(var(--primary));
+.phoneNavButton {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.screenButton:focus-visible {
+.phoneNavButton:focus-visible {
   outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-.screenDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: hsl(var(--muted-foreground) / 0.4);
-  transition: width 200ms ease, background-color 200ms ease;
-}
-
-.screenButton[aria-pressed="true"] .screenDot {
-  width: 18px;
-  background: hsl(var(--primary));
+@media (hover: hover) {
+  .phoneNavButton:hover {
+    background: hsl(var(--primary) / 0.06);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .phoneScreen,
-  .screenDot {
+  .phoneScreen {
     transition: none;
   }
 }
