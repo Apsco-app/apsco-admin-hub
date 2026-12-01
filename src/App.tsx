@@ -22,6 +22,7 @@ import Settings from "./pages/dashboard/Settings";
 import PendingVerification from "./pages/dashboard/PendingVerification";
 import HomePage from "./pages/HomePage";
 import Privacy from "./pages/Privacy";
+import TermsAndConditions from "./pages/TermsAndConditions";
 import NotFound from "./pages/NotFound";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
@@ -44,6 +45,7 @@ const App = () => (
             
             {/* Legal Pages */}
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<TermsAndConditions />} />
 
             {/* Auth Routes */}
             <Route path="/auth/login" element={<Login />} />

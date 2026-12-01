@@ -1,327 +1,102 @@
 import React from 'react';
 
-export default function TermsAndConditions() {
+export default function Privacy() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#121212] py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto bg-white dark:bg-[#1E1E1E] shadow-sm rounded-xl p-8 sm:p-12 border border-gray-200 dark:border-[#333333]">
-        
-        {/* Header Section */}
-        <div className="border-b border-gray-200 dark:border-[#333333] pb-6 mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Apsco Terms & Conditions
-          </h1>
+      <main className="max-w-4xl mx-auto bg-white dark:bg-[#1E1E1E] shadow-sm rounded-xl p-8 sm:p-12 border border-gray-200 dark:border-[#333333]">
+        <header className="border-b border-gray-200 dark:border-[#333333] pb-6 mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Apsco Privacy Policy</h1>
           <div className="flex flex-wrap gap-x-6 text-sm text-gray-500 dark:text-[#B0B0B0]">
-            <p><span className="font-semibold">Version:</span> 1.0</p>
-            <p><span className="font-semibold">Effective Date:</span> 1 November 2026</p>
-            <p><span className="font-semibold">Last Updated:</span> 1 November 2026</p>
+            <p>Version: 1.0</p><p>Effective date: 2 December 2026</p><p>Last updated: 2 December 2026</p>
           </div>
-        </div>
-
-        {/* Content Body */}
+        </header>
         <div className="space-y-8 text-gray-700 dark:text-[#D1D5DB] leading-relaxed">
-          
-          {/* Section 1 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">1. Introduction</h2>
-            <p className="mb-2">Welcome to Apsco.</p>
-            <p className="mb-2">
-              These Terms & Conditions (“Terms”) govern your access to and use of the Apsco mobile application, website, services, features and related platforms (collectively, the “Platform”).
-            </p>
-            <p className="mb-2">
-              Apsco is an education-technology platform operated from Kampala, Uganda, which enables students, parents and guardians to discover verified schools, compare schools, submit school applications, make applicable admission-fee payments, receive application updates and communicate application information to participating schools.
-            </p>
-            <p className="mb-2">
-              The official Apsco website is <a href="https://apsco.tech" className="text-[#1E88E5] hover:underline">https://apsco.tech</a>.
-            </p>
-            <p className="mb-2">
-              Apsco is currently operated as an unregistered venture and is not represented in these Terms as an incorporated company unless and until its legal status changes.
-            </p>
-            <p className="mb-2">
-              By creating an account, accessing the Platform, submitting an application or otherwise using Apsco, you agree to be bound by these Terms and our Privacy Policy.
-            </p>
-            <p>If you do not agree with these Terms, you must not use Apsco.</p>
-          </section>
-
-          {/* Section 2 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">2. Acceptance of These Terms</h2>
-            <p className="mb-2">By using Apsco, you confirm that:</p>
+          <Section title="1. Who we are and scope">
+            <p>Apsco is an education-technology platform operated from Kampala, Uganda, by Nkono Jeremie. Apsco enables students, parents and guardians to discover and compare schools, submit applications, make applicable admission-fee payments and receive application updates. Schools use Apsco to manage their profiles and admissions. This policy applies to our website, mobile application, school waitlist and related services, where available.</p>
+            <p>Apsco is currently an unregistered venture, not an incorporated company. Apsco is responsible for personal data it controls. Participating schools may independently control data they receive for admissions. Contact us at <a className="text-[#1E88E5] hover:underline" href="mailto:apscoschool@gmail.com">apscoschool@gmail.com</a> with privacy questions.</p>
+          </Section>
+          <Section title="2. Information we collect">
             <ul className="list-disc pl-6 space-y-1">
-              <li>You have read and understood these Terms;</li>
-              <li>You agree to comply with them;</li>
-              <li>The information you provide is accurate and not deliberately misleading;</li>
-              <li>You have the legal capacity or appropriate parental/guardian authorization necessary to use the relevant Apsco service; and</li>
-              <li>Where the law requires parental or guardian consent for the processing of a child's personal data, that consent has been obtained.</li>
+              <li>Account information: name, email address, telephone number, account role and authentication information.</li>
+              <li>School and waitlist information: school name, school representative contact details, location, curriculum, fees, school profile information and other details you submit.</li>
+              <li>Application information: student name, date of birth, gender, nationality, addresses, guardian contact details, academic history, PLE and UCE results, Learner Identification Number (LIN), and subject selections, where requested for an application.</li>
+              <li>Sensitive information: religion and health information, only where specifically required for a legitimate purpose and permitted by law.</li>
+              <li>Payment information: transaction references, amounts, payment status and other information necessary to reconcile payments. Full payment-card credentials are not intended to be collected or stored by Apsco.</li>
+              <li>Location information: a selected location or device location, with permission, for nearby-school discovery.</li>
+              <li>Technical information: IP address, browser or device details, session identifiers, usage and diagnostic information, where collected by our systems or service providers.</li>
+              <li>Communications: support requests, feedback and information you voluntarily provide.</li>
             </ul>
-            <p className="mt-2">
-              Your continued use of Apsco after an updated version of these Terms becomes effective constitutes acceptance of the updated Terms, subject to any rights you may have under applicable law.
-            </p>
-          </section>
-
-          {/* Section 3 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">3. Eligibility and Children</h2>
-            <p className="mb-2">Apsco is intended for users aged 13 years and above.</p>
-            <p className="mb-2">
-              However, age eligibility does not replace any consent required under applicable law. Where a user is a child for purposes of applicable Ugandan law, Apsco may require prior consent from a parent, guardian or other person legally authorized to make decisions for the child before collecting or processing the child's personal information.
-            </p>
-            <p className="mb-2">Parents and guardians are encouraged to create and use Apsco accounts when assisting children with applications.</p>
-            <p>
-              A parent or guardian who authorizes a child to use Apsco is responsible for appropriate supervision of the child's use of the Platform and for ensuring that payment credentials are used only with proper authorization.
-            </p>
-          </section>
-
-          {/* Section 4 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">4. Apsco Accounts</h2>
-            <p className="mb-2">Students, parents and guardians may create accounts through the Apsco mobile application.</p>
-            <p className="mb-2">Schools and school administrators create and manage accounts through the Apsco website.</p>
-            <p className="mb-2">Depending on the account type, Apsco may use an email address, telephone number, password and name or other information necessary to establish and operate the account.</p>
-            <p className="mb-2">Users are responsible for maintaining the confidentiality of their login credentials and for activity conducted through their accounts.</p>
-            <p className="mb-2 font-semibold">You must not:</p>
+            <p>Information comes from you, authorized parents or guardians, participating schools, authentication providers and relevant service providers. Not all categories apply to every user or feature.</p>
+          </Section>
+          <Section title="3. Google Sign-In: access and use of Google user data">
+            <p>If you choose Sign in with Google, Apsco uses Google OAuth through Supabase Auth. For basic sign-in, the requested permissions are OpenID, email and profile. These can provide your Google account identifier, email address and verification status, name and profile picture, when available. Authentication tokens are processed as necessary to complete sign-in and maintain authorized sessions.</p>
+            <p>We use this information to create or identify your Apsco account, authenticate you, maintain your session, display basic account information and protect against unauthorized access. Google sign-in is not intended to grant Apsco access to Gmail messages, Google Drive files, contacts or calendar contents.</p>
+            <p>Google account information needed for authentication and account management is stored in our Supabase authentication systems and, where required, associated Apsco account records. Supabase processes the information to provide authentication and database services. Hosting infrastructure may process information as necessary to deliver the service. Account contact details may be included in an application you explicitly choose to submit to a school, but OAuth tokens and Google account identifiers are not provided to schools for admissions.</p>
+            <p>We do not sell Google user data or use it for advertising, unrelated profiling or training generalized AI models. Access by personnel is limited to necessary service, support, security and legal purposes consistent with applicable Google policies. Google user data is retained and deleted as described in sections 9 and 10.</p>
+            <p>Apsco's use and transfer of information received from Google APIs will adhere to the <a className="text-[#1E88E5] hover:underline" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements where applicable.</p>
+            <p>You can revoke Apsco's Google access at <a className="text-[#1E88E5] hover:underline" href="https://myaccount.google.com/connections">Google Account connections</a>. Revoking access does not automatically delete information already held by Apsco; you can request deletion using section 10.</p>
+          </Section>
+          <Section title="4. How and why we use personal information">
+            <p>We process information to operate accounts and authentication, manage school profiles and waitlists, facilitate school discovery, transmit applications to selected schools, deliver status updates, reconcile payments, provide support, prevent fraud, maintain security, improve service reliability and comply with legal obligations.</p>
+            <p>Depending on the purpose, processing relies on valid consent, steps requested by users or performance of an agreement, compliance with legal obligations, or another basis permitted by applicable law. Where consent is required, including for certain sensitive or children's data, it must be obtained before processing. Optional permissions and consent may be withdrawn, subject to lawful limits and the effect on relevant services.</p>
+          </Section>
+          <Section title="5. Children's and sensitive personal data">
+            <p>Apsco's Terms specify an intended account-user age of 13 years and above. This does not remove legal requirements for processing children's data. Children under 18 require prior authorization from a parent, guardian or other legally authorized person where required by Ugandan law, unless a lawful exception applies. Parents and guardians may assist with school applications. Information about a younger child may be submitted by an authorized adult for that child's application.</p>
+            <p>Health and religious information must only be collected when necessary for a specified lawful purpose and with appropriate authorization or another applicable legal basis. Apsco does not authorize the use of children's or sensitive information for unrelated advertising or profiling. Parents or guardians may contact us to review, correct or request deletion of a child's information, subject to identity and authority checks and applicable law.</p>
+          </Section>
+          <Section title="6. Sharing information and service providers">
+            <p>We disclose information only for stated purposes and as permitted by law. Depending on which features are active, recipients may include:</p>
             <ul className="list-disc pl-6 space-y-1">
-              <li>impersonate another person;</li>
-              <li>create an account using fraudulent information;</li>
-              <li>access another person's account without authorization;</li>
-              <li>knowingly provide false information;</li>
-              <li>share account credentials in a manner that creates an unreasonable security risk; or</li>
-              <li>use Apsco to engage in unlawful or fraudulent conduct.</li>
+              <li>Selected schools: application details and related contact or payment status information necessary for the admissions process. Schools make their own admission decisions and may retain information under their own lawful obligations.</li>
+              <li>Supabase: authentication, database and related infrastructure.</li>
+              <li>Vercel: website hosting and delivery.</li>
+              <li>Flutterwave and supported payment networks, including MTN Mobile Money and Airtel Money: payment processing and reconciliation.</li>
+              <li>Twilio: communications and verification services, where enabled.</li>
+              <li>Google: Google Sign-In and Google Analytics, where enabled. Google sign-in data is not intended to be sent to analytics for advertising or profiling.</li>
+              <li>Mapping providers, where enabled: location-related requests necessary to deliver map features.</li>
+              <li>Authorized personnel and authorities: only where necessary for service delivery, security, legal compliance or protection of lawful rights.</li>
             </ul>
-            <p className="mt-2">
-              Apsco may suspend or terminate an account where we reasonably believe that the account is being used for fraud, abuse, suspicious activity, material violations of these Terms or conduct that threatens the Platform or its users.
-            </p>
-          </section>
-
-          {/* Section 5 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">5. Discovering and Comparing Schools</h2>
-            <p className="mb-2">Apsco allows users to search for and compare participating schools.</p>
-            <p className="mb-2">The Platform may provide school information including, but not limited to:</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>school name, location, curriculum, and school type;</li>
-              <li>fees or fees ranges and contact information;</li>
-              <li>admission information and application requirements; and</li>
-              <li>other information supplied by participating schools or maintained by Apsco.</li>
-            </ul>
-            <p className="my-2">
-              Apsco seeks to verify school information, including through manual verification and, as the Platform develops, potentially through technology-assisted verification.
-            </p>
-            <p className="mb-2">
-              However, Apsco cannot guarantee that every piece of school information will always be completely accurate, current, complete or error-free. School fees, requirements, available places, admission deadlines, curricula, policies and other information may change.
-            </p>
-            <p>Users should verify important information with the relevant school before making a significant decision.</p>
-          </section>
-
-          {/* Section 6 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">6. Apsco Map and Location Features</h2>
-            <p className="mb-2">Apsco may provide map and location features that allow users to discover Apsco-verified schools near a selected or device-based location. Device location may be requested for this functionality.</p>
-            <p className="mb-2">Location access is not required for every use of Apsco. Users may decline location access, although certain location-based features may not function fully.</p>
-            <p>Apsco does not guarantee the absolute accuracy of map coordinates, directions, distance calculations or geographic information supplied through third-party mapping or location services.</p>
-          </section>
-
-          {/* Section 7 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">7. School Applications</h2>
-            <p className="mb-2">Apsco provides a technological platform through which students, parents and guardians can submit applications to participating schools.</p>
-            <p className="mb-2">The typical application process may include:</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>searching for a school and reviewing its information;</li>
-              <li>confirming that admissions are open and selecting the relevant class category;</li>
-              <li>completing the application form and reviewing submitted details;</li>
-              <li>paying an applicable admission/application fee where required; and</li>
-              <li>submitting the application to the school.</li>
-            </ul>
-            <p className="mt-2">The precise application requirements may differ between schools and may be determined by the school through the Apsco website.</p>
-          </section>
-
-          {/* Section 8 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">8. Apsco's Role in Admission Decisions</h2>
-            <p className="mb-2">Apsco does not admit, reject or otherwise determine whether a student is accepted by a school. Apsco acts primarily as a technology platform and intermediary for the transmission and management of application information between applicants and participating schools.</p>
-            <p className="mb-2">The relevant school makes the final admission decision. Accordingly:</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>submitting an application does not guarantee admission;</li>
-              <li>paying an application fee does not guarantee admission;</li>
-              <li>Apsco cannot require a school to accept an applicant;</li>
-              <li>Apsco cannot guarantee a particular admission outcome; and</li>
-              <li>disputes regarding academic eligibility, admission criteria or admission decisions should be addressed with the relevant school.</li>
-            </ul>
-          </section>
-
-          {/* Section 9 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">9. Application Information</h2>
-            <p className="mb-2">Applicants may be required to provide information such as full name, date of birth, gender, religion, nationality, guardian contact numbers, email addresses, physical addresses, health info, academic history (PLE, UCE scores, LIN), and subject combinations.</p>
-            <p className="mb-2">Applicants are responsible for ensuring that information submitted through an application is accurate, complete and truthful to the best of their knowledge.</p>
-            <p>Providing materially false, fraudulent or deliberately misleading information may result in rejection of an application, suspension of an account or other action permitted by law.</p>
-          </section>
-
-          {/* Section 10 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">10. Application Withdrawal and Cancellation</h2>
-            <p>Apsco may provide users with an opportunity to review an application before submitting it. Once an application has been submitted, certain aspects of the current system may not be reversible. Nothing in these Terms limits any mandatory statutory right under applicable Ugandan law.</p>
-          </section>
-
-          {/* Section 11 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">11. Application Status and Notifications</h2>
-            <p className="mb-2">Apsco may display application statuses such as pending, accepted or rejected, and send notifications when a status changes.</p>
-            <p>Apsco is not responsible for delays caused by internet connectivity, device settings, third-party notification infrastructure or circumstances outside reasonable control.</p>
-          </section>
-
-          {/* Section 12 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">12. Admission and Application Fees</h2>
-            <p className="mb-2">Participating schools set their own admission or application fees. Apsco does not determine the amount charged by schools.</p>
-            <p className="mb-2">Apsco currently does not charge students or parents a separate platform fee for submitting applications.</p>
-            <p>Apsco may charge participating schools a transaction/service fee equivalent to 4% of an admission fee paid through the Platform.</p>
-          </section>
-
-          {/* Section 13 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">13. Payments</h2>
-            <p className="mb-2">Payments made through Apsco may be processed using supported payment methods including MTN Mobile Money, Airtel Money, and payment cards via Flutterwave.</p>
-            <p>Apsco does not intentionally collect or store full card credentials. We do not control fees, limits, or authorization policies imposed by external providers.</p>
-          </section>
-
-          {/* Section 14 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">14. Refunds and Failed Payments</h2>
-            <p>Where a payment has been made and a refund is legitimately due, Apsco will use reasonable efforts to assist with resolving the matter through customer support, depending on the circumstances of the transaction and school policy.</p>
-          </section>
-
-          {/* Section 15 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">15. School Accounts and Responsibilities</h2>
-            <p>Schools manage profiles through the website, ensuring accurate information (logos, curricula, contacts, fees, statuses) is maintained and used strictly for legitimate school-related purposes.</p>
-          </section>
-
-          {/* Section 16 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">16. School Verification</h2>
-            <p>Apsco conducts manual or automated verification processes for schools, but verification does not constitute a permanent guarantee of compliance or suitability.</p>
-          </section>
-
-          {/* Section 17 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">17. Ratings and Reviews</h2>
-            <p>If ratings and reviews features are introduced, users are strictly prohibited from submitting fraudulent, abusive, or defamatory content.</p>
-          </section>
-
-          {/* Section 18 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">18. Prohibited Uses</h2>
-            <p className="mb-2">You must not use Apsco to:</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>submit fraudulent applications or impersonate individuals;</li>
-              <li>create fake school accounts or interfere with platform security;</li>
-              <li>introduce malicious software or scrape content without permission;</li>
-              <li>abuse payment systems or harass other users.</li>
-            </ul>
-          </section>
-
-          {/* Section 19 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">19. Intellectual Property</h2>
-            <p>The Apsco name, branding, source code, logos, and original materials are protected by applicable intellectual property laws and are retained by platform owner <strong>Nkono Jeremie</strong>.</p>
-          </section>
-
-          {/* Section 20 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">20. Third-Party Services</h2>
-            <p>Apsco relies on third-party infrastructure including Supabase, Vercel, Flutterwave, Twilio, and Google Analytics, each governed by their respective terms.</p>
-          </section>
-
-          {/* Section 21 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">21. Service Availability</h2>
-            <p>While we aim for high uptime, the platform may occasionally be unavailable due to maintenance, network outages, or circumstances beyond reasonable control.</p>
-          </section>
-
-          {/* Section 22 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">22. User-Generated and Submitted Information</h2>
-            <p>You retain responsibility for information you submit, authorizing Apsco to transmit your application details to your chosen school.</p>
-          </section>
-
-          {/* Section 23 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">23. Privacy</h2>
-            <p>Data handling is governed by the official Apsco Privacy Policy, incorporated into these Terms by reference.</p>
-          </section>
-
-          {/* Section 24 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">24. Account Suspension and Termination</h2>
-            <p>Apsco reserves the right to suspend or terminate accounts for violations of these Terms, fraudulent activity, or security threats. Users may also request deletion of their accounts.</p>
-          </section>
-
-          {/* Section 25 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">25. Disclaimers</h2>
-            <p>Apsco is provided on an "as available" basis without guarantees regarding admission outcomes, uninterrupted operations, or absolute accuracy of third-party systems.</p>
-          </section>
-
-          {/* Section 26 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">26. Limitation of Liability</h2>
-            <p>To the maximum extent permitted by law, Apsco is not liable for losses arising from matters outside its reasonable control, such as third-party payment failures or school admission decisions.</p>
-          </section>
-
-          {/* Section 27 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">27. Indemnity</h2>
-            <p>Users who intentionally misuse the platform or commit fraud may be held responsible for resulting direct losses or expenses.</p>
-          </section>
-
-          {/* Section 28 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">28. Complaints and Dispute Resolution</h2>
-            <p className="mb-2">Users are encouraged to reach out to support first for prompt investigations:</p>
-            <p><strong>Email:</strong> apscoschool@gmail.com | <strong>WhatsApp:</strong> 0785833340</p>
-          </section>
-
-          {/* Section 29 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">29. Governing Law</h2>
-            <p>These Terms are governed by and construed in accordance with the laws of the Republic of Uganda.</p>
-          </section>
-
-          {/* Section 30 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">30. Changes to These Terms</h2>
-            <p>Apsco may update these Terms periodically, posting the new effective date directly on this page.</p>
-          </section>
-
-          {/* Section 31 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">31. Severability</h2>
-            <p>If any provision of these Terms is found invalid or unenforceable, the remaining provisions remain fully in effect.</p>
-          </section>
-
-          {/* Section 32 */}
-          <section>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">32. Entire Agreement</h2>
-            <p>These Terms and the Privacy Policy constitute the principal agreement governing platform usage.</p>
-          </section>
-
-          {/* Section 33 */}
-          <section className="border-t border-gray-200 dark:border-[#333333] pt-6 mt-8">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">33. Contact Information</h2>
+            <p>Third-party services may have their own privacy policies. Apsco does not authorize providers to use Google user data for unrelated purposes.</p>
+          </Section>
+          <Section title="7. Cookies, analytics and location">
+            <p>We may use cookies, local storage and similar technologies to maintain sessions, remember preferences and operate the service. Where enabled, Google Analytics may collect device, browser, usage and approximate location information to understand website performance. Optional analytics must be subject to consent where required by law. You can manage browser cookies and device location permissions through your settings; disabling essential storage may affect sign-in.</p>
+            <p>Device location is optional and is used for school discovery or map features when requested. You may decline or revoke location permission through your device or browser.</p>
+          </Section>
+          <Section title="8. Storage, international transfers and security">
+            <p>Information may be stored or processed in Uganda or other countries where our infrastructure providers operate. Transfers outside Uganda must comply with applicable data protection requirements, including appropriate protection or consent where required.</p>
+            <p>We aim to protect personal information using secure connections, authentication, access controls and restricted administrative access appropriate to the sensitivity of the information. No system is completely secure. If you suspect unauthorized access, contact us promptly. We will handle security incidents and provide notifications as required by applicable law.</p>
+          </Section>
+          <Section title="9. Data retention">
+            <p>We retain account information, including Google sign-in identity information, for as long as needed to maintain the account and provide requested services. Application, payment and support records are kept only as long as necessary for admissions administration, reconciliation, dispute resolution, security or applicable legal obligations. Waitlist data is kept while needed to administer the waitlist and related communications, unless a lawful reason requires further retention.</p>
+            <p>When information is no longer necessary, it must be deleted or de-identified, subject to lawful retention obligations and applicable backup retention cycles. Information retained for legal or security reasons is restricted to those purposes. We will explain any applicable retention exception when responding to a deletion request.</p>
+          </Section>
+          <Section title="10. Your rights and account or data deletion">
+            <p>Subject to applicable law, you may request access to your personal information, correction of inaccuracies, deletion or blocking of information, withdrawal of consent, objection to certain processing and information about how your data is handled.</p>
+            <p>To request deletion of your Apsco account, Google-derived information or other personal data, email <a className="text-[#1E88E5] hover:underline" href="mailto:apscoschool@gmail.com?subject=Privacy%20and%20data%20deletion%20request">apscoschool@gmail.com</a> with the subject “Privacy and data deletion request”. Provide your account email and specify whether you want account deletion or deletion of particular information. Do not send passwords, payment credentials or unnecessary sensitive records.</p>
+            <p>We may verify your identity and authority before acting. We will respond within applicable legal time limits, delete information we are not required or permitted to retain, and explain any lawful exceptions. Deleting an account may prevent access to services. Schools that received an application may retain their own records; requests concerning those records may also need to be addressed to the school.</p>
+            <p>You may also complain to Uganda's Personal Data Protection Office at <a className="text-[#1E88E5] hover:underline" href="https://www.pdpo.go.ug/">www.pdpo.go.ug</a>.</p>
+          </Section>
+          <Section title="11. Changes to this policy">
+            <p>We may update this policy as services, data practices or legal requirements change. The revised version and effective date will be published here. We will provide additional notice or seek fresh consent when required by law or applicable platform policies.</p>
+          </Section>
+          <Section title="12. Contact information">
             <p className="font-semibold text-gray-900 dark:text-white">Apsco</p>
             <p>Kampala, Uganda</p>
-            <p>Website: <a href="https://apsco.tech" className="text-[#1E88E5] hover:underline">https://apsco.tech</a></p>
-            <p>Email: apscoschool@gmail.com</p>
+            <p>Website: <a className="text-[#1E88E5] hover:underline" href="https://apsco.tech">https://apsco.tech</a></p>
+            <p>Email: <a className="text-[#1E88E5] hover:underline" href="mailto:apscoschool@gmail.com">apscoschool@gmail.com</a></p>
             <p>WhatsApp: 0785833340</p>
-            <div className="mt-4 pt-4 border-t border-gray-100 dark:border-[#2A2A2A] text-sm text-gray-500">
-              <p>Chief Executive Officer: Nkono Jeremie</p>
-              <p>Chief Financial Officer: Kakooza Ivan</p>
-            </div>
-          </section>
-
+          </Section>
         </div>
-      </div>
+      </main>
     </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
+      {children}
+    </section>
   );
 }

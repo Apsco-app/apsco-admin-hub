@@ -3,6 +3,8 @@ import { createWriteStream, existsSync, mkdirSync } from "fs";
 
 const links = [
   { url: "/", changefreq: "daily", priority: 1.0 },
+  { url: "/privacy", changefreq: "yearly", priority: 0.5 },
+  { url: "/terms", changefreq: "yearly", priority: 0.5 },
   { url: "/about", changefreq: "monthly", priority: 0.8 },
   { url: "/contact", changefreq: "monthly", priority: 0.6 },
 ];
