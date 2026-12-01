@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://apsco.site/sitemap.xml
+Sitemap: https://apsco.tech/sitemap.xml

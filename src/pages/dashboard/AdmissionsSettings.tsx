@@ -663,7 +663,7 @@ const AdmissionsSettings = () => {
             <p className="mt-2 text-sm text-muted-foreground">Payment is collected securely through Flutterwave.</p>
           </div>
           <p className="text-sm text-muted-foreground">
-            APSCO receives 2% of each application fee, rounded to the nearest shilling. The remaining amount goes to your school, after Flutterwave payment charges. Contact APSCO to set up the bank account where your school will receive payments.
+            A 2% APSCO fee and payment charges apply. Add your receiving account in Admission Payments.
           </p>
           <p className="text-xs text-muted-foreground">Fee changes apply to new checkouts. Applications with an existing payment keep their original fee.</p>
         </div>

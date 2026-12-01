@@ -31,7 +31,7 @@ export default function TermsAndConditions() {
               Apsco is an education-technology platform operated from Kampala, Uganda, which enables students, parents and guardians to discover verified schools, compare schools, submit school applications, make applicable admission-fee payments, receive application updates and communicate application information to participating schools.
             </p>
             <p className="mb-2">
-              The official Apsco website is <a href="https://apsco.site" className="text-[#1E88E5] hover:underline">https://apsco.site</a>.
+              The official Apsco website is <a href="https://apsco.tech" className="text-[#1E88E5] hover:underline">https://apsco.tech</a>.
             </p>
             <p className="mb-2">
               Apsco is currently operated as an unregistered venture and is not represented in these Terms as an incorporated company unless and until its legal status changes.
@@ -311,7 +311,7 @@ export default function TermsAndConditions() {
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">33. Contact Information</h2>
             <p className="font-semibold text-gray-900 dark:text-white">Apsco</p>
             <p>Kampala, Uganda</p>
-            <p>Website: <a href="https://apsco.site" className="text-[#1E88E5] hover:underline">https://apsco.site</a></p>
+            <p>Website: <a href="https://apsco.tech" className="text-[#1E88E5] hover:underline">https://apsco.tech</a></p>
             <p>Email: apscoschool@gmail.com</p>
             <p>WhatsApp: 0785833340</p>
             <div className="mt-4 pt-4 border-t border-gray-100 dark:border-[#2A2A2A] text-sm text-gray-500">

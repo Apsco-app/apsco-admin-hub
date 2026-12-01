@@ -14,7 +14,7 @@ if (!existsSync("public")) {
 
 async function generateSitemap() {
   const sitemap = new SitemapStream({
-    hostname: "https://apsco.site",
+    hostname: "https://apsco.tech",
   });
 
   const writeStream = createWriteStream("public/sitemap.xml");

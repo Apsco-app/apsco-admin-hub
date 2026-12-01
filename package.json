@@ -8,6 +8,7 @@
     "build": "node scripts/generate-sitemap.js && vite build",
     "build:dev": "node scripts/generate-sitemap.js && vite build --mode development",
     "lint": "eslint .",
+    "test:payouts": "node --experimental-strip-types --test tests/payout-methods.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -64,6 +65,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^9.32.0",
     "@tailwindcss/typography": "^0.5.16",
     "@types/node": "^22.16.5",

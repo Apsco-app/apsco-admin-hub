@@ -9,12 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Building2 } from 'lucide-react';
 import { useSchoolData } from '@/hooks/useSchoolData';
 import { useAuth } from '@/context/AuthContext';
+import PayoutMethodFields from '@/components/PayoutMethodFields';
+import { emptyPayoutDraft, payoutRpcArgs, validatePayoutDraft, type PayoutDraft } from '@/lib/payout-methods';
 
 const CreateSchool = () => {
     const navigate = useNavigate();
     const { toast } = useToast();
     const { user } = useAuth();
-    const { schoolId, isLoading: schoolLoading } = useSchoolData() as any;
+    const { schoolId, isLoading: schoolLoading } = useSchoolData();
 
     const [schoolName, setSchoolName] = useState('');
     const [address, setAddress] = useState('');
@@ -28,12 +30,13 @@ const CreateSchool = () => {
     const [curriculum, setCurriculum] = useState('');
     
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [payoutMethod, setPayoutMethod] = useState<PayoutDraft>(emptyPayoutDraft);
 
     useEffect(() => {
-        if (!schoolLoading && schoolId) {
+        if (!schoolLoading && schoolId && !isSubmitting) {
             navigate('/dashboard', { replace: true });
         }
-    }, [schoolId, schoolLoading, navigate]);
+    }, [schoolId, schoolLoading, isSubmitting, navigate]);
 
     // Helper function: Free Nominatim Geocoding
     const geocodeAddress = async (searchAddress: string) => {
@@ -63,9 +66,19 @@ const CreateSchool = () => {
     const handleCreateSchool = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
+        if (!user) {
+            toast({ title: 'Please sign in again', variant: 'destructive' });
+            return;
+        }
+        const payoutError = payoutMethod.kind ? validatePayoutDraft(payoutMethod) : null;
+        if (payoutError) {
+            toast({ title: 'Check your payment method', description: payoutError, variant: 'destructive' });
+            return;
+        }
 
         setIsSubmitting(true);
         const userId = user?.id;
+        let createdSchoolId: string | null = null;
 
         try {
             let logoUrl = null;
@@ -81,10 +94,7 @@ const CreateSchool = () => {
                     .upload(filePath, logoFile);
 
                 if (uploadError) {
-                    if (uploadError.message.includes('bucket not found') || (uploadError as any).status === 404) {
-                        throw new Error("Storage bucket 'school-assets' not found. Please create it in your Supabase Dashboard under Storage.");
-                    }
-                    throw uploadError;
+                    throw new Error('Could not upload your logo. Please try again.');
                 }
                 logoUrl = filePath;
             }
@@ -114,15 +124,31 @@ const CreateSchool = () => {
                 .single();
 
             if (schoolError) throw schoolError;
+            createdSchoolId = newSchool.id;
+
+            // The owner assignment is created by the school's database trigger.
+            // Account details stay in the private payout table, never in public school data.
+            let payoutSaved = true;
+            if (payoutMethod.kind) {
+                const { error } = await supabase.rpc('save_school_payout_method', payoutRpcArgs(newSchool.id, payoutMethod));
+                payoutSaved = !error;
+            }
 
             // 4. Link Profile
             await supabase.from('profiles').update({ school_id: newSchool.id }).eq('id', userId);
 
-            toast({ title: "Success!", description: "School profile created with location coordinates." });
+            toast({ title: 'School created', description: payoutSaved
+                ? (payoutMethod.kind ? 'Your payment method is saved too.' : 'Your school profile is ready.')
+                : 'Add your payment method later in Admission Payments.' });
             navigate('/dashboard/pending-approval');
 
-        } catch (error: any) {
-            toast({ title: "Error", description: error.message, variant: "destructive" });
+        } catch (error: unknown) {
+            if (createdSchoolId) {
+                toast({ title: 'School created', description: 'Finish your payment method later in Admission Payments.' });
+                navigate('/dashboard/pending-approval');
+            } else {
+                toast({ title: "Could not create school", description: error instanceof Error ? error.message : 'Please try again.', variant: "destructive" });
+            }
         } finally {
             setIsSubmitting(false);
         }
@@ -213,6 +239,10 @@ const CreateSchool = () => {
                                 required 
                             />
                         </div>
+                        <section className="space-y-4 rounded-xl border bg-muted/20 p-4" aria-label="School receiving account">
+                            <div><h2 className="font-semibold">Receive payments</h2><p className="mt-1 text-sm text-muted-foreground">Add your school’s mobile money or bank account. You can do this later.</p></div>
+                            <PayoutMethodFields value={payoutMethod} onChange={setPayoutMethod} optional disabled={isSubmitting} />
+                        </section>
                         <Button type="submit" className="w-full" disabled={isSubmitting}>
                             {isSubmitting ? <Loader2 className="animate-spin mr-2" /> : <Building2 className="mr-2" />}
                             Create School Profile

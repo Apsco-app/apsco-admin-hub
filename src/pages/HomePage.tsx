@@ -261,19 +261,19 @@ const HomePage = () => {
               We understand the challenges Ugandan families face with school applications
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {problems.map((problem, index) => (
-              <div
-                key={index}
-                className="bg-card rounded-2xl p-6 border border-border shadow-card hover:shadow-md transition-shadow"
-              >
-                <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center mb-4">
-                  <problem.icon className="h-6 w-6 text-destructive" />
-                </div>
-                <p className="font-medium text-foreground">{problem.text}</p>
-              </div>
-            ))}
-          </div>
+          <div className="flex flex-wrap justify-center gap-6">
+  {problems.map((problem, index) => (
+    <div
+      key={index}
+      className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-card rounded-2xl p-6 border border-border shadow-card hover:shadow-md transition-shadow"
+    >
+      <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center mb-4">
+        <problem.icon className="h-6 w-6 text-destructive" />
+      </div>
+      <p className="font-medium text-foreground">{problem.text}</p>
+    </div>
+  ))}
+</div>
         </div>
       </section>
 
