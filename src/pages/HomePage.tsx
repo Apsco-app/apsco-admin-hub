@@ -236,9 +236,7 @@ const HomePage = () => {
                   </a>
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                Trusted by parents, students, and schools across Uganda
-              </p>
+              
               <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-full border border-border">
                 <CheckCircle2 className="h-4 w-4 text-success" />
                 <span className="text-sm font-medium">Official Schools</span>
