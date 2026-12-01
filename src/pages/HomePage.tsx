@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,10 +29,17 @@ import {
 } from "lucide-react";
 import apscoIcon from "@/assets/apsco-icon.png";
 import PhoneShowcase from "./PhoneShowcase";
+import SchoolWaitlistDialog from "@/components/SchoolWaitlistDialog";
 import { Helmet } from "react-helmet-async";
 
 const HomePage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const waitlistTrigger = useRef<HTMLButtonElement | null>(null);
+  const openWaitlist = (event: React.MouseEvent<HTMLButtonElement>) => {
+    waitlistTrigger.current = event.currentTarget;
+    setWaitlistOpen(true);
+  };
 
   const navLinks = [
     { label: "Home", href: "#home" },
@@ -124,6 +131,7 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SchoolWaitlistDialog open={waitlistOpen} onOpenChange={setWaitlistOpen} returnFocus={waitlistTrigger.current} />
       <Helmet>
         <title>School Admissions Software in Uganda | APSCO</title>
       </Helmet>
@@ -139,7 +147,7 @@ const HomePage = () => {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-8">
+            <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
               {navLinks.map((link) => (
                 <a
                   key={link.label}
@@ -156,22 +164,21 @@ const HomePage = () => {
               <Button variant="outline" asChild>
                 <Link to="/auth/login">Log In</Link>
               </Button>
-              <Button asChild>
-                <Link to="/auth/register">Create School</Link>
-              </Button>
+              <Button onClick={openWaitlist}>Join waitlist</Button>
             </div>
 
-            {/* Mobile Menu Button */}
-            <button
-              className="lg:hidden p-2"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? (
-                <X className="h-6 w-6 text-foreground" />
-              ) : (
-                <Menu className="h-6 w-6 text-foreground" />
-              )}
-            </button>
+            {/* Keep the waitlist visible without opening the mobile menu. */}
+            <div className="flex items-center gap-2 lg:hidden">
+              <Button size="sm" onClick={openWaitlist}>Join waitlist</Button>
+              <button
+                className="p-2"
+                aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              >
+                {mobileMenuOpen ? <X className="h-6 w-6 text-foreground" /> : <Menu className="h-6 w-6 text-foreground" />}
+              </button>
+            </div>
           </div>
 
           {/* Mobile Menu */}
@@ -218,8 +225,13 @@ const HomePage = () => {
               <p className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-xl mx-auto lg:mx-0">
                 APSCO digitalizes school applications in Uganda, saving families time, money, and stress.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8">
-                <Button size="lg" className="text-base h-12 px-8" asChild>
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 justify-center lg:justify-start">
+                <Button size="lg" className="text-base h-12 px-6 shadow-lg shadow-primary/15" onClick={openWaitlist}>
+                  <School className="mr-2 h-5 w-5" />
+                  Join the school waitlist
+                  <ChevronRight className="ml-1 h-5 w-5" />
+                </Button>
+                <Button size="lg" variant="outline" className="text-base h-12 px-6" asChild>
                   <a
                     href="https://drive.google.com/file/d/1Zyktfp4THV7qtFGW4SryR9tjwNKp7SSQ/view?usp=sharing"
                     target="_blank"
@@ -229,14 +241,12 @@ const HomePage = () => {
                     Install APSCO App
                   </a>
                 </Button>
-                <Button size="lg" variant="outline" className="text-base h-12 px-8" asChild>
-                  <a href="#how-it-works">
-                    Learn How It Works
-                    <ChevronRight className="ml-1 h-5 w-5" />
-                  </a>
-                </Button>
               </div>
-              
+              <p className="mt-3 text-sm text-muted-foreground">For schools getting ready to join APSCO.</p>
+              <a href="#how-it-works" className="my-5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4">
+                Learn how it works <ChevronRight className="h-4 w-4" />
+              </a>
+
               <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-full border border-border">
                 <CheckCircle2 className="h-4 w-4 text-success" />
                 <span className="text-sm font-medium">Official Schools</span>

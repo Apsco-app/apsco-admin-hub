@@ -8,6 +8,7 @@
     "build": "node scripts/generate-sitemap.js && vite build",
     "build:dev": "node scripts/generate-sitemap.js && vite build --mode development",
     "lint": "eslint .",
+    "test:waitlist": "node --test tests/school-waitlist.test.mjs",
     "test:payouts": "node --experimental-strip-types --test tests/payout-methods.test.mjs",
     "preview": "vite preview"
   },
