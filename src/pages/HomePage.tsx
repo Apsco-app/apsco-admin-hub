@@ -28,6 +28,7 @@ import {
   Building2,
 } from "lucide-react";
 import apscoIcon from "@/assets/apsco-icon.png";
+import phoneScreen from "@/assets/PhoneScreen.png";
 import { Helmet } from "react-helmet-async";
 
 const HomePage = () => {
@@ -246,35 +247,14 @@ const HomePage = () => {
             </div>
             <div className="relative flex justify-center lg:justify-end">
               <div className="relative">
-                {/* Phone Mockup */}
-                <div className="relative z-10 bg-foreground rounded-[3rem] p-3 shadow-2xl">
-                  <div className="bg-background rounded-[2.5rem] overflow-hidden w-[280px] h-[580px]">
-                    <div className="bg-primary p-6 text-center">
-                      <img src={apscoIcon} alt="APSCO" className="h-16 w-16 mx-auto mb-3" />
-                      <h3 className="text-primary-foreground font-bold text-lg">APSCO</h3>
-                      <p className="text-primary-foreground/80 text-sm">Online Applications</p>
-                    </div>
-                    <div className="p-4 space-y-3">
-                      <div className="bg-muted rounded-xl p-4">
-                        <div className="flex items-center gap-3 mb-2">
-                          <School className="h-5 w-5 text-primary" />
-                          <span className="font-medium text-sm">Browse Schools</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground">Find verified schools near you</p>
-                      </div>
-                      <div className="bg-muted rounded-xl p-4">
-                        <div className="flex items-center gap-3 mb-2">
-                          <FileCheck className="h-5 w-5 text-success" />
-                          <span className="font-medium text-sm">Apply Online</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground">Submit applications instantly</p>
-                      </div>
-                      <div className="bg-muted rounded-xl p-4">
-                        <p className="text-xs text-muted-foreground">Mobile Money & Card</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                {/* Actual APSCO app screen */}
+                <img
+                  src={phoneScreen}
+                  alt="APSCO app home screen showing school search and featured schools"
+                  width={1344}
+                  height={2992}
+                  className="relative z-10 block w-[280px] max-w-full h-auto rounded-[2.5rem] shadow-2xl"
+                />
                 {/* Decorative elements */}
                 <div className="absolute -top-6 -right-6 w-24 h-24 bg-primary/20 rounded-full blur-2xl" />
                 <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-accent rounded-full blur-2xl" />
