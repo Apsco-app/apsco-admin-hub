@@ -30,5 +30,5 @@ export function answerLabel(key: string, payload: any): string {
 }
 export const baseAnswerKeys = new Set(['fullName','full_name','dateOfBirth','date_of_birth','gender','formerSchool','former_school','email','student_email','phone','_fieldLabels']);
 export function extraAnswerKeys(payload: any): string[] {
- return Object.keys(payload || {}).filter(key => !baseAnswerKeys.has(key));
+ return Object.keys(payload || {}).filter(key => !key.startsWith('_') && !key.startsWith('_') && !key.startsWith('_') && !key.startsWith('_') && !baseAnswerKeys.has(key));
 }

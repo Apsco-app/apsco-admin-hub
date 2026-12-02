@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "test:parents": "node --experimental-strip-types --test tests/parent-domain.test.mjs",
     "test:parents:ui": "vite --config tests/parents.vite.config.ts",
-    "test:auth": "node --experimental-strip-types --test tests/auth-session.test.mjs"
+    "test:auth": "node --experimental-strip-types --test tests/auth-session.test.mjs",
+    "test:admissions": "node --test tests/admissions.test.mjs tests/admissions-db.test.mjs",
+    "test:admissions:ui": "vite --config tests/admissions.vite.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

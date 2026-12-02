@@ -1,3 +1,4 @@
+import AdmissionFormSettings from '@/components/admissions/AdmissionFormSettings';
 // src/pages/dashboard/AdmissionsSettings.tsx
 
 import { useState, useEffect, useCallback } from "react";
@@ -464,6 +465,7 @@ const AdmissionsSettings = () => {
 
   return (
     <div className="space-y-8 animate-fade-in max-w-3xl">
+      <AdmissionFormSettings schoolId={schoolId} />
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -730,6 +732,7 @@ const AdmissionsSettings = () => {
                       </div>
 
                       <div className="space-y-6 pt-4">
+                        <p className="text-sm text-muted-foreground">The questions below apply to older app versions. Use Simple application form above for current app and website requirements.</p>
                         {categories.map((category) => (
                           <div key={category} className="space-y-3">
                             <h3 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">

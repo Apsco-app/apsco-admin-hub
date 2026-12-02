@@ -95,6 +95,8 @@ const Applicants = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApplicantStatus | "all">("all");
   const [classFilter, setClassFilter] = useState<string | "all">("all");
+  const [yearFilter,setYearFilter]=useState("");
+  const [termFilter,setTermFilter]=useState("all");
   const [maxAggregate, setMaxAggregate] = useState<number | "">("");
   const [sortColumn, setSortColumn] = useState<keyof Applicant>("application_date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
@@ -162,6 +164,8 @@ const Applicants = () => {
       .range(from, to);
 
     // Apply filters
+    if(yearFilter) query=query.eq('application_data->>academicYear',yearFilter);
+    if(termFilter!=="all") query=query.eq('application_data->>entryTerm',termFilter);
     if (statusFilter !== "all") {
       query = query.eq('status', statusFilter);
     }
@@ -208,7 +212,7 @@ const Applicants = () => {
     }
 
     setIsLoading(false);
-  }, [schoolId, page, statusFilter, classFilter, maxAggregate, searchQuery, sortColumn, sortDirection, toast]);
+  }, [schoolId, page, statusFilter, classFilter, yearFilter, termFilter, maxAggregate, searchQuery, sortColumn, sortDirection, toast]);
 
   // Fetch classes once
   const fetchClasses = useCallback(async () => {
@@ -289,6 +293,8 @@ const Applicants = () => {
         query = query.eq('class_id', classFilter);
       }
 
+      if(yearFilter) query=query.eq('application_data->>academicYear',yearFilter);
+      if(termFilter!=="all") query=query.eq('application_data->>entryTerm',termFilter);
       const { error: updateError } = await query;
 
       if (updateError) throw updateError;
@@ -352,6 +358,8 @@ const Applicants = () => {
         .order(sortColumn === 'aggregates' ? 'best_aggregate' : sortColumn, { ascending: sortDirection === 'asc' });
 
       // Apply filters
+    if(yearFilter) query=query.eq('application_data->>academicYear',yearFilter);
+    if(termFilter!=="all") query=query.eq('application_data->>entryTerm',termFilter);
       if (statusFilter !== "all") {
         query = query.eq('status', statusFilter);
       }
@@ -418,10 +426,13 @@ const Applicants = () => {
           return `"${strVal.replace(/"/g, '""')}"`;
         });
 
-        return [...baseRow, ...customRow].join(",");
+        return [...baseRow, ...customRow].map(cell=>{
+          const value=cell.slice(1,-1).replace(/""/g,'"');
+          return '"'+(/^[=+@\-\t\r]/.test(value)?"'":"")+value.replace(/"/g,'""')+'"';
+        }).join(",");
       });
 
-      const csvContent = [headers.join(","), ...csvRows].join("\n");
+      const csvContent = [headers.map(h=>'"'+h.replace(/"/g,'""')+'"').join(","), ...csvRows].join("\n");
 
       // Create blob and download
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -432,6 +443,7 @@ const Applicants = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
       toast({
         title: "Export Complete",
@@ -614,6 +626,7 @@ const Applicants = () => {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-3"><label className="text-sm">Academic year<Input className="mt-1 w-36" placeholder="All years" inputMode="numeric" maxLength={4} value={yearFilter} onChange={e=>{setYearFilter(e.target.value.replace(/[^0-9]/g,''));setPage(0);}}/></label><label className="text-sm">Entry term<select className="mt-1 block h-10 rounded-md border px-3" value={termFilter} onChange={e=>{setTermFilter(e.target.value);setPage(0);}}><option value="all">All terms</option>{[1,2,3].map(n=><option key={n}>{`Term ${n}`}</option>)}</select></label></div>
       {/* Applicant Table */}
       <div className="rounded-md border bg-card/70 overflow-x-auto">
         <Table>

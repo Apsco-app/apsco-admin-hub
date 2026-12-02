@@ -46,7 +46,6 @@ const HomePage = () => {
     { label: "How It Works", href: "#how-it-works" },
     { label: "For Parents", href: "/parents" },
     { label: "For Schools", href: "/auth/login" },
-    { label: "Reviews", href: "#reviews" },
     { label: "FAQs", href: "#faqs" },
   ];
 
@@ -219,7 +218,7 @@ const HomePage = () => {
                 <Link to="/auth/login" className="rounded-full px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">For schools</Link>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-6">
-                School Admissions Software in Uganda{" "}
+                Your child's future starts with the right school.{" "}
                 <span className="text-primary">Apply Anytime, Anywhere</span>
               </h1>
               <p className="sr-only">
@@ -587,7 +586,8 @@ const HomePage = () => {
           </div>
           <div className="border-t border-background/10 pt-8 text-center text-sm text-background/50">
             <p>© {new Date().getFullYear()} APSCO. All rights reserved.</p>
-            <p>Fonder & CEO Nkono Jeremie</p>
+            <p>Founder & CEO Nkono Jeremie</p>
+            <p>Co-Founder & CFO Kakooza Ivan</p>
           </div>
         </div>
       </footer>

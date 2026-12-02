@@ -1,3 +1,5 @@
+import AdmissionDocuments from '@/components/admissions/AdmissionDocuments';
+import AdmissionConversation from '@/components/admissions/AdmissionConversation';
 import { normalizeApplicant, applicantAggregate, answerLabel, answerText } from '@/lib/applicantData';
 // src/pages/dashboard/ApplicantDetail.tsx
 
@@ -124,8 +126,8 @@ const ApplicantDetail = () => {
         application_data: normalized.application_data,
 
         guardian_name: normalized.application_data.parentName || 'Not provided',
-        guardian_phone: normalized.application_data.guardianPhone || 'Not collected separately',
-        guardian_email: normalized.application_data.guardianEmail || 'Not collected separately',
+        guardian_phone: normalized.application_data.phone || normalized.application_data.guardianPhone || 'Not provided',
+        guardian_email: normalized.application_data.email || normalized.application_data.guardianEmail || 'Not provided',
       });
     }
 
@@ -200,7 +202,7 @@ const ApplicantDetail = () => {
   // Extract dynamic fields, excluding keys handled directly
   const excludedKeys = ['_fieldLabels', 'fullName', 'full_name', 'phone', 'email', 'student_email', 'formerSchool', 'former_school', 'gender', 'dateOfBirth', 'date_of_birth'];
   const customDataFields = Object.entries(applicant.application_data)
-    .filter(([key, val]) => !excludedKeys.includes(key) && val !== null && val !== '');
+    .filter(([key, val]) => !key.startsWith('_') && !excludedKeys.includes(key) && val !== null && val !== '');
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -240,6 +242,8 @@ const ApplicantDetail = () => {
         </div>
       </div>
 
+      <AdmissionDocuments documents={applicant.application_data._documents} />
+      <AdmissionConversation applicationId={applicant.id} school />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
         <div className="lg:col-span-2 space-y-6">
 
