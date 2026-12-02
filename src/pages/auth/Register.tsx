@@ -81,7 +81,7 @@ const Register = () => {
     }
 
     // Successful Sign Up
-    if (data.user) {
+    if (data.session) {
       // User logged in directly after sign up (default Supabase behavior)
       toast({
         title: "Registration Successful",

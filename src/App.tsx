@@ -2,8 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import AuthCallback from "./pages/auth/AuthCallback";
@@ -26,6 +26,13 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 import NotFound from "./pages/NotFound";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
+const ParentLayout = lazy(() => import('./pages/parents/ParentLayout'));
+const FindSchools = lazy(() => import('./pages/parents/FindSchools'));
+const SchoolDetail = lazy(() => import('./pages/parents/SchoolDetail'));
+const ApplyToSchool = lazy(() => import('./pages/parents/ApplyToSchool'));
+const ParentAuth = lazy(() => import('./pages/parents/ParentAuth'));
+const MyApplications = lazy(() => import('./pages/parents/MyApplications'));
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -38,18 +45,29 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <AuthStateListener />
+          <ScrollToPageTop />
+
+          <Suspense fallback={<div role="status" className="p-12 text-center">Loading…</div>}>
           <Routes>
             {/* Home Page */}
             <Route path="/" element={<HomePage />} />
             
+            <Route path="/parents" element={<ParentLayout />}>
+              <Route index element={<FindSchools />} />
+              <Route path="discover" element={<FindSchools />} />
+              <Route path="schools/:schoolId" element={<SchoolDetail />} />
+              <Route path="schools/:schoolId/apply/:classId" element={<ApplyToSchool />} />
+              <Route path="applications" element={<MyApplications />} />
+              <Route path="auth" element={<ParentAuth />} />
+            </Route>
+
             {/* Legal Pages */}
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<TermsAndConditions />} />
 
             {/* Auth Routes */}
-            <Route path="/auth/login" element={<Login />} />
-            <Route path="/auth/register" element={<Register />} />
+            <Route path="/auth/login" element={<SchoolAuthPage><Login /></SchoolAuthPage>} />
+            <Route path="/auth/register" element={<SchoolAuthPage><Register /></SchoolAuthPage>} />
             <Route path="/auth/callback" element={<AuthCallback />} />
 
             {/* Dashboard Routes */}
@@ -70,32 +88,21 @@ const App = () => (
             {/* 404 */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
   </AuthProvider>
 );
 
-function AuthStateListener() {
+function SchoolAuthPage({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  return session ? <Navigate to="/dashboard" replace /> : <>{children}</>;
+}
 
-  useEffect(() => {
-    // Don't interfere with the auth callback route - let AuthCallback handle everything
-    if (location.pathname === '/auth/callback') {
-      return;
-    }
-
-    // If we have a session, and we're at the root or login page, redirect to dashboard
-    if (session) {
-      const path = location.pathname;
-      if (path === '/' || path === '/auth/login' || path === '/auth/register') {
-        navigate('/dashboard');
-      }
-    }
-  }, [session, navigate, location]);
-
+function ScrollToPageTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
   return null;
 }
 

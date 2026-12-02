@@ -44,8 +44,8 @@ const HomePage = () => {
   const navLinks = [
     { label: "Home", href: "#home" },
     { label: "How It Works", href: "#how-it-works" },
-    { label: "For Parents", href: "#for-parents" },
-    { label: "For Schools", href: "#for-schools" },
+    { label: "For Parents", href: "/parents" },
+    { label: "For Schools", href: "/auth/login" },
     { label: "Reviews", href: "#reviews" },
     { label: "FAQs", href: "#faqs" },
   ];
@@ -214,6 +214,10 @@ const HomePage = () => {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="text-center lg:text-left">
+              <div aria-label="Choose your APSCO experience" className="mb-6 inline-flex gap-1 rounded-full border bg-white p-1 shadow-sm">
+                <Link to="/parents" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white">For parents</Link>
+                <Link to="/auth/login" className="rounded-full px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">For schools</Link>
+              </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-6">
                 School Admissions Software in Uganda{" "}
                 <span className="text-primary">Apply Anytime, Anywhere</span>
@@ -226,7 +230,8 @@ const HomePage = () => {
                 APSCO digitalizes school applications in Uganda, saving families time, money, and stress.
               </p>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 justify-center lg:justify-start">
-                <Button size="lg" className="text-base h-12 px-6 shadow-lg shadow-primary/15" onClick={openWaitlist}>
+                <Button size="lg" className="h-12 px-6 text-base" asChild><Link to="/parents"><Users className="mr-2 h-5 w-5" />Find a school &amp; apply<ChevronRight className="ml-2 h-5 w-5" /></Link></Button>
+                <Button size="lg" variant="outline" className="text-base h-12 px-6" onClick={openWaitlist}>
                   <School className="mr-2 h-5 w-5" />
                   Join the school waitlist
                   <ChevronRight className="ml-1 h-5 w-5" />
@@ -242,7 +247,7 @@ const HomePage = () => {
                   </a>
                 </Button>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground">For schools getting ready to join APSCO.</p>
+              <p className="mt-3 text-sm text-muted-foreground">Parents can apply online. Schools can join the waitlist or sign in.</p>
               <a href="#how-it-works" className="my-5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4">
                 Learn how it works <ChevronRight className="h-4 w-4" />
               </a>
@@ -369,16 +374,7 @@ const HomePage = () => {
                   </li>
                 ))}
               </ul>
-              <Button size="lg" asChild>
-                <a
-                  href="https://drive.google.com/file/d/1Zyktfp4THV7qtFGW4SryR9tjwNKp7SSQ/view?usp=sharing"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Smartphone className="mr-2 h-5 w-5" />
-                  Install APSCO App
-                </a>
-              </Button>
+              <Button size="lg" asChild><Link to="/parents">Find a school &amp; apply <ChevronRight className="ml-2 h-4 w-4" /></Link></Button>
             </div>
             <div className="bg-gradient-to-br from-primary/10 to-accent/30 rounded-3xl p-8 lg:p-12">
               <div className="bg-card rounded-2xl p-6 shadow-lg">

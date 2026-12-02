@@ -72,6 +72,7 @@ const Login = () => {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
 
+    localStorage.setItem('auth_redirect_to', '/dashboard');
     // Supabase Google OAuth Sign In
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
