@@ -35,3 +35,9 @@ Uses Leaflet 1.9.4 and OpenStreetMap tiles with visible attribution. Tiles load 
 - TypeScript, changed-file ESLint, and production build passed. Existing large-main-chunk and outdated Browserslist warnings remain.
 
 Deploy the frontend through the existing hosting workflow to make these routes public. This task did not publish the site, change admission decisions, create real parent accounts, or send real applications.
+
+## Authentication follow-up (2026-12-02)
+
+The website uses PKCE with automatic Supabase URL detection. AuthProvider waits for the SDK initialization result, subscribes to auth state changes, and surfaces callback errors without blocking the callback route. AuthCallback no longer exchanges a code that the SDK has already consumed. Parent Google buttons use the existing `src/assets/google-icon.png`, show progress, and prevent repeat clicks.
+
+A real Google sign-in was completed in Chrome against the live Supabase project from the local website and returned to `/parents` with a signed-in session. The icon loaded at 20px. A cancelled callback showed an error immediately and preserved the parent Applications return path. `npm run test:auth` covers successful initialization, callback errors, missing sessions and network failures. Email/password login continues to use the same Supabase provider; no new real email/password account was created for this check.

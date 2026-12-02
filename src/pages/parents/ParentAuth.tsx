@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import googleIcon from '@/assets/google-icon.png';
+import { Loader2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/context/AuthContext';
@@ -12,6 +14,8 @@ export default function ParentAuth() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const next = safeParentNext(params.get('next'));
+  const submitting = useRef(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [name, setName] = useState(''); const [busy, setBusy] = useState(false);
@@ -19,9 +23,10 @@ export default function ParentAuth() {
   if (user) return <Navigate to={next} replace />;
   const callback = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
   const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); if (busy) return; setBusy(true); setError(''); setNotice('');
+    event.preventDefault(); if (submitting.current) return; submitting.current = true; setBusy(true); setError(''); setNotice('');
     try {
       if (register) {
+        localStorage.setItem('auth_redirect_to', next);
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: callback, data: { full_name: name.trim(), role: 'parent' } } });
         if (error) throw error;
         if (!data.session) setNotice('Check your email to confirm your account, then sign in here.');
@@ -29,12 +34,25 @@ export default function ParentAuth() {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setBusy(false); }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { submitting.current = false; setBusy(false); }
   };
   const google = async () => {
-    setBusy(true); setError(''); localStorage.setItem('auth_redirect_to', next);
-    try { const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback } }); if (error) throw error; }
-    catch { setError('Google sign-in could not start. Please try again.'); setBusy(false); localStorage.removeItem('auth_redirect_to'); }
+    if (submitting.current) return;
+    submitting.current = true; setBusy(true); setGoogleBusy(true); setError(''); setNotice('');
+    try {
+      localStorage.setItem('auth_redirect_to', next);
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: callback, skipBrowserRedirect: true },
+      });
+      if (error) throw error;
+      if (!data.url) throw new Error('Google sign-in could not start. Please try again.');
+      window.location.assign(data.url);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Google sign-in could not start. Please try again.');
+      submitting.current = false; setBusy(false); setGoogleBusy(false);
+      localStorage.removeItem('auth_redirect_to');
+    }
   };
   return <div className="mx-auto max-w-md px-4 py-12">
     <Helmet><title>Parent sign in | APSCO</title><meta name="robots" content="noindex" /></Helmet>
@@ -50,7 +68,7 @@ export default function ParentAuth() {
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{notice && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{notice}</p>}
         <Button type="submit" disabled={busy} className="h-12 w-full">{busy ? 'Please wait…' : register ? 'Create parent account' : 'Sign in'}</Button>
       </form>
-      <Button onClick={google} variant="outline" disabled={busy} className="mt-3 h-12 w-full">Continue with Google</Button>
+      <Button type="button" onClick={google} variant="outline" disabled={busy} className="mt-3 h-12 w-full gap-3">{googleBusy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <img src={googleIcon} alt="" className="h-5 w-5 object-contain" />}<span>{googleBusy ? "Opening Google…" : "Continue with Google"}</span></Button>
       <button className="mt-6 w-full text-sm font-medium text-primary" disabled={busy} onClick={() => { setRegister(!register); setError(''); setNotice(''); }}>{register ? 'Already have an account? Sign in' : 'New to APSCO? Create an account'}</button>
     </div><Link to="/parents" className="mt-6 block text-center text-sm text-slate-500">Keep browsing schools</Link>
   </div>;

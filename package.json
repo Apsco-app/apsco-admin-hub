@@ -12,7 +12,8 @@
     "test:payouts": "node --experimental-strip-types --test tests/payout-methods.test.mjs",
     "preview": "vite preview",
     "test:parents": "node --experimental-strip-types --test tests/parent-domain.test.mjs",
-    "test:parents:ui": "vite --config tests/parents.vite.config.ts"
+    "test:parents:ui": "vite --config tests/parents.vite.config.ts",
+    "test:auth": "node --experimental-strip-types --test tests/auth-session.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -25,6 +25,7 @@ function query(table: string) {
 const requests = new Map<string, Record<string, unknown>>();
 export const supabase = {
   auth: {
+    initialize: async () => ({ error: null }),
     getSession: async () => ({ data: { session }, error: null }),
     onAuthStateChange: (callback: typeof listener) => { listener = callback; return { data: { subscription: { unsubscribe() { listener = undefined; } } } }; },
     signInWithPassword: async ({ password }: { password: string }) => { if (password !== 'test-password') return { error: new Error('Invalid login credentials') }; session = { user, access_token: 'fixture' }; sessionStorage.setItem('parent-ui-fixture-login', 'yes'); listener?.('SIGNED_IN', session); return { data: { session }, error: null }; },
