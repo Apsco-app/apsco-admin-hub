@@ -30,7 +30,7 @@ export function admissionsClient(db, uuid) {
     },
     async signedDocument(doc) {return check(await db.storage.from('admission-documents').createSignedUrl(doc.path,120)).signedUrl;},
     async payment(action,payload) {
-      const result=await db.functions.invoke('application-payments',{body:{action,...payload}});
+      const result=await db.functions.invoke(`payments/${action==='checkout'?'initiate':action}`,{body:payload});
       if(result.error) {
         let message='Could not complete this step. Please try again.';
         try {message=(await result.error.context.json()).error||message;} catch { /* offline */ }

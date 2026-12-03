@@ -662,7 +662,7 @@ const AdmissionsSettings = () => {
                 ? Number(globalSettings.application_fee_amount) === 0 ? 'Free to apply' : `UGX ${Number(globalSettings.application_fee_amount).toLocaleString()}`
                 : 'Enter a valid amount'}
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">Payment is collected securely through Flutterwave.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Payment is collected securely through Pesapal.</p>
           </div>
           <p className="text-sm text-muted-foreground">
             A 2% APSCO fee and payment charges apply. Add your receiving account in Admission Payments.

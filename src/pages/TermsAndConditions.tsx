@@ -181,7 +181,7 @@ export default function TermsAndConditions() {
           {/* Section 13 */}
           <section>
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">13. Payments</h2>
-            <p className="mb-2">Payments made through Apsco may be processed using supported payment methods including MTN Mobile Money, Airtel Money, and payment cards via Flutterwave.</p>
+            <p className="mb-2">Payments made through Apsco may be processed using supported payment methods including MTN Mobile Money, Airtel Money, and payment cards via Pesapal.</p>
             <p>Apsco does not intentionally collect or store full card credentials. We do not control fees, limits, or authorization policies imposed by external providers.</p>
           </section>
 
@@ -230,7 +230,7 @@ export default function TermsAndConditions() {
           {/* Section 20 */}
           <section>
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">20. Third-Party Services</h2>
-            <p>Apsco relies on third-party infrastructure including Supabase, Vercel, Flutterwave, Twilio, and Google Analytics, each governed by their respective terms.</p>
+            <p>Apsco relies on third-party infrastructure including Supabase, Vercel, Pesapal, Twilio, and Google Analytics, each governed by their respective terms.</p>
           </section>
 
           {/* Section 21 */}

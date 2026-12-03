@@ -16,13 +16,13 @@ test('map skips absent or invalid coordinates without losing schools', () => {
   assert.equal(distanceKm([0, 32], [0, 32]), 0);
   assert.ok(distanceKm([0, 32], [1, 32]) > 110);
 });
-test('only known internal return routes and Flutterwave checkout are accepted', () => {
+test('only known internal return routes and Pesapal Sandbox checkout are accepted', () => {
   for (const next of ['https://evil.test', '//evil.test', '/parents/../dashboard', '/parents/auth', '/parents\\evil', '/parents?next=//evil']) assert.equal(safeParentNext(next), '/parents');
   assert.equal(safeParentNext('/parents/schools/abc/apply/def'), '/parents/schools/abc/apply/def');
   assert.equal(safeAuthNext('/dashboard/create-school'), '/dashboard/create-school');
   assert.equal(safeAuthNext('//evil.test'), '/dashboard');
-  assert.equal(validCheckoutUrl('https://checkout.flutterwave.com/v3/hosted/pay'), true);
-  for (const url of ['http://checkout.flutterwave.com/', 'https://checkout.flutterwave.com.evil.test/', 'javascript:alert(1)', 'https://user:pass@checkout.flutterwave.com']) assert.equal(validCheckoutUrl(url), false);
+  assert.equal(validCheckoutUrl('https://cybqa.pesapal.com/v3/hosted/pay'), true);
+  for (const url of ['http://cybqa.pesapal.com/', 'https://cybqa.pesapal.com.evil.test/', 'javascript:alert(1)', 'https://user:pass@cybqa.pesapal.com']) assert.equal(validCheckoutUrl(url), false);
 });
 test('mobile and school question formats keep canonical IDs and labels', () => {
   const fields = applicationFields(['Full Name', 'PLE English Score', 'pleMath', { id: 'question_1', label: 'Transport required?', required: 'false' }, { id: 'nin', required: true }]);

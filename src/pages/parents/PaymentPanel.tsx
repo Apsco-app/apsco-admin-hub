@@ -16,13 +16,13 @@ export default function PaymentPanel({ request: initial, onComplete }: { request
       if (kind === 'checkout' && validCheckoutUrl(updated.checkout_url)) {
         // No application is marked complete until the server verifies payment.
         window.location.assign(updated.checkout_url!);
-      } else setNotice('Payment is not confirmed yet. Check again after completing checkout.');
+      } else setNotice(updated.payment_status === 'FAILED' ? 'Payment failed. You can return to checkout and try again.' : updated.payment_status === 'REVERSED' ? 'Payment was reversed. Contact support with your reference.' : 'Payment is pending. Check again after completing checkout.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); }
     finally { setBusy(false); inFlight.current = false; }
   };
   if (request.application_id) return <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6"><CheckCircle2 className="mb-3 h-9 w-9 text-emerald-600" /><h2 className="text-2xl font-bold">Application submitted</h2><p className="mt-2 text-slate-600">The school has received your application. Follow its progress in Applications.</p><p className="mt-3 text-sm">{request.schools?.name} · {request.classes?.name}</p><p className="mt-2 text-sm">Status: Awaiting review</p><p className="mt-3 break-all text-xs text-slate-500">Reference: {request.application_id}</p><Button className="mt-5" asChild><Link to="/parents/applications">View my applications</Link></Button></div>;
   return <div className="rounded-2xl border bg-white p-6">
-    <h2 className="text-xl font-bold">{request.schools?.name || (Number(request.amount) > 0 ? 'Complete your application payment' : 'Finish submitting your application')}</h2>
+    {Number(request.amount) > 0 && <p className="mb-3 text-sm text-amber-700">Sandbox · Test payment</p>}<h2 className="text-xl font-bold">{request.schools?.name || (Number(request.amount) > 0 ? 'Complete your application payment' : 'Finish submitting your application')}</h2>
     {request.classes?.name && <p className="mt-1 text-sm text-slate-500">{request.classes.name}</p>}
     <p className="mt-2 text-slate-500">Applicant: <span className="font-semibold text-slate-800">{String(request.form_data?.fullName || 'Your saved application')}</span></p>
     <p className="mt-4 text-2xl font-bold">{feeLabel(Number(request.amount), request.currency)}</p>

@@ -8,7 +8,7 @@ export type Admissions = { school_id: string; is_open: boolean; deadline_date: s
 export type SchoolClass = { id: string; school_id: string; name: string; accepting_applications: boolean | null };
 export type FieldConfig = { class_id: string; school_id: string; is_admissions_enabled: boolean; enabled_fields: unknown[] };
 export type Field = { id: string; label: string; required: boolean; type: string; placeholder?: string };
-export type PaymentRequest = { id: string; school_id: string; class_id: string; amount: number; currency: string; application_id: string | null; checkout_url: string | null; paid_at: string | null; tx_ref: string; form_data: Record<string, unknown>; customer_email: string; created_at?: string; schools?: { name: string }; classes?: { name: string } };
+export type PaymentRequest = { payment_status?: string; environment?: string; payment_environment?: string; order_tracking_id?: string; merchant_reference?: string; id: string; school_id: string; class_id: string; amount: number; currency: string; application_id: string | null; checkout_url: string | null; paid_at: string | null; tx_ref: string; form_data: Record<string, unknown>; customer_email: string; created_at?: string; schools?: { name: string }; classes?: { name: string } };
 
 export function kampalaToday(date = new Date()) {
   return new Date(date.getTime() + 3 * 3600000).toISOString().slice(0, 10);
@@ -34,7 +34,7 @@ export function safeAuthNext(raw: string | null) {
   return raw === '/dashboard/create-school' ? raw : '/dashboard';
 }
 export function validCheckoutUrl(raw: unknown) {
-  try { const url = new URL(String(raw)); return url.protocol === 'https:' && url.hostname === 'checkout.flutterwave.com' && !url.username && !url.password; } catch { return false; }
+  try { const url = new URL(String(raw)); return url.protocol === 'https:' && url.hostname === 'cybqa.pesapal.com' && !url.port && !url.username && !url.password; } catch { return false; }
 }
 export const feeLabel = (amount: number, currency = 'UGX') => amount === 0 ? 'Free to apply' : `${currency} ${Number(amount).toLocaleString('en-UG')}`;
 

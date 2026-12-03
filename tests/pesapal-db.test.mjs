@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {PGlite} from '@electric-sql/pglite';
+test('Pesapal database: duplicate IPNs, ownership, amount checks, race recovery, reversals and sandbox totals',async()=>{
+ const db=new PGlite();const [parent,other,owner,school,school2,klass,profile,doc,draft]=Array.from({length:9},randomUUID);
+ try{
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+ create schema auth;create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function auth.role() returns text language sql as $$select current_setting('request.jwt.claim.role',true)$$;
+ create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb);alter table storage.objects enable row level security;
+ grant usage on schema public,auth,storage to anon,authenticated,service_role;grant all on storage.objects to anon,authenticated,service_role;
+ create policy legacy_storage on storage.objects for all using(true) with check(true);
+ create table schools(id uuid primary key,user_id uuid not null);
+ create table classes(id uuid primary key,school_id uuid references schools(id),accepting_applications boolean);
+ create table class_field_config(class_id uuid primary key,school_id uuid,is_admissions_enabled boolean);
+ create table admissions_settings(id uuid primary key default gen_random_uuid(),school_id uuid unique,is_open boolean,deadline_date date);
+ create table applicants(id uuid primary key default gen_random_uuid(),school_id uuid,class_id uuid,applicant_user_id uuid,full_name text,student_email text,phone text,date_of_birth date,gender text,former_school text,application_data jsonb,status text default 'pending');
+ grant all on schools,classes,applicants,admissions_settings,class_field_config to authenticated,anon,service_role;
+ create policy legacy_applicants on applicants for all using(true) with check(true);
+ insert into auth.users values('${parent}'),('${other}'),('${owner}');
+ insert into schools values('${school}','${owner}'),('${school2}','${other}');
+ insert into classes values('${klass}','${school}',true);
+ insert into class_field_config values('${klass}','${school}',true);
+ insert into admissions_settings(school_id,is_open) values('${school}',true);`);
+ // Fixture contains the real deployed payment schema, not a replacement implementation.
+ await db.exec(await readFile(new URL('./fixtures/application-payments.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/202612020001_admissions_v2.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/202612030001_pesapal_sandbox.sql',import.meta.url),'utf8'));
+ const as=async(id,role='authenticated')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec(`set role ${role}`);};
+ await as(parent,'service_role');
+ await db.query('update admissions_settings set application_fee_amount=50000 where school_id=$1',[school]);
+ const form={_schemaVersion:2,_studentProfileId:profile,fullName:'Test child',academicYear:'2026',entryTerm:'Term 1'};
+ const prepare=async(f=form,expected=50000)=> (await db.query('select * from prepare_application_payment($1,$2,$3,$4,$5,$6,$7)',[parent,randomUUID(),school,klass,f,'parent@example.com',expected])).rows[0];
+ const r=await prepare();assert.equal(r.payment_provider,'pesapal');assert.equal(r.payment_environment,'sandbox');assert.equal(r.apsco_commission_amount,0);assert.equal((await prepare()).id,r.id);
+ const tracker=randomUUID();
+ const reconcile=(status='COMPLETED',amount=50000,reference=r.tx_ref,currency='UGX',tracking=tracker)=>db.query('select * from reconcile_pesapal_payment($1,$2,$3,$4,$5,$6,$7)',[r.id,tracking,reference,amount,currency,status,'sandbox']);
+ await assert.rejects(reconcile(),/does not match/);
+ await db.query('update application_payment_requests set checkout_started_at=now() where id=$1',[r.id]);
+ await assert.rejects(db.query('select * from complete_application_payment($1,$2,$3,$4,$5)',[r.id,'forged',r.tx_ref,50000,'UGX']),/verified Pesapal/);
+ await assert.rejects(reconcile('COMPLETED',1),/amount/);
+ await assert.rejects(reconcile('COMPLETED',50001),/amount/);
+ await assert.rejects(reconcile('COMPLETED',50000,'foreign'),/does not match/);
+ await assert.rejects(reconcile('COMPLETED',50000,r.tx_ref,'KES'),/amount/);
+ await reconcile('PENDING');assert.equal((await db.query('select * from applicants')).rows.length,0);
+ await reconcile('FAILED');assert.equal((await db.query('select * from applicants')).rows.length,0);
+ // An IPN can bind an order before SubmitOrderRequest returns to this process.
+ const completed=(await reconcile()).rows[0];assert.ok(completed.application_id);
+ await db.query('select * from bind_pesapal_order($1,$2,$3)',[r.id,tracker,`https://cybqa.pesapal.com/checkout?OrderTrackingId=${tracker}`]);
+ assert.equal((await reconcile()).rows[0].application_id,completed.application_id);
+ await reconcile('FAILED');assert.equal((await db.query('select payment_status from application_payment_requests where id=$1',[r.id])).rows[0].payment_status,'COMPLETED');
+ assert.equal((await db.query('select * from applicants')).rows.length,1);
+ await assert.rejects(reconcile('COMPLETED',50000,r.tx_ref,'UGX',randomUUID()),/does not match/);
+ const second=await prepare({...form,_studentProfileId:randomUUID()});assert.notEqual(second.id,r.id);
+ await db.query('update application_payment_requests set checkout_started_at=now() where id=$1',[second.id]);
+ await assert.rejects(db.query('select * from bind_pesapal_order($1,$2,$3)',[second.id,tracker,`https://cybqa.pesapal.com/checkout`]),/unique/);
+ await as(parent);assert.equal((await db.query('select * from application_payment_requests')).rows.length,2);
+ await assert.rejects(db.query('select * from reconcile_pesapal_payment($1,$2,$3,$4,$5,$6,$7)',[r.id,tracker,r.tx_ref,50000,'UGX','COMPLETED','sandbox']),/permission denied/);
+ await assert.rejects(db.query('select * from payment_provider_ipns'),/permission denied/);
+ await as(other);assert.equal((await db.query('select * from application_payment_requests')).rows.length,0);
+ await as(owner);const report=(await db.query('select school_admission_payments($1) as report',[school])).rows[0].report;assert.equal(report.gross,0);assert.equal(report.total,0);
+ await as(parent,'service_role');await reconcile('REVERSED');await reconcile('COMPLETED');assert.equal((await db.query('select payment_status from application_payment_requests where id=$1',[r.id])).rows[0].payment_status,'REVERSED');
+ }finally{await db.close();}
+});

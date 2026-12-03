@@ -50,7 +50,7 @@ export default function Privacy() {
               <li>Selected schools: application details and related contact or payment status information necessary for the admissions process. Schools make their own admission decisions and may retain information under their own lawful obligations.</li>
               <li>Supabase: authentication, database and related infrastructure.</li>
               <li>Vercel: website hosting and delivery.</li>
-              <li>Flutterwave and supported payment networks, including MTN Mobile Money and Airtel Money: payment processing and reconciliation.</li>
+              <li>Pesapal and supported payment networks, including MTN Mobile Money and Airtel Money: payment processing and reconciliation.</li>
               <li>Twilio: communications and verification services, where enabled.</li>
               <li>Google: Google Sign-In and Google Analytics, where enabled. Google sign-in data is not intended to be sent to analytics for advertising or profiling.</li>
               <li>Mapping providers, where enabled: location-related requests necessary to deliver map features.</li>

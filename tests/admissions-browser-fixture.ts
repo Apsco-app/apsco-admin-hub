@@ -49,7 +49,7 @@ export const supabase = {
   channel: () => { const channel = { on: () => channel, subscribe: () => channel }; return channel; }, removeChannel() {},
   functions: { invoke: async (_name: string, { body }: { body: Record<string, unknown> }) => {
     if (!session) return { data: null, error: new Error('Sign in required') };
-    if (body.action === 'prepare') {
+    if (_name === 'payments/prepare' || body.action === 'prepare') {
       const key = String(body.request_key);
       if (!requests.has(key)) {
         const id = crypto.randomUUID();

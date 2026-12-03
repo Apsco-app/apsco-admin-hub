@@ -29,7 +29,7 @@ export function schoolLogo(path: string | null) {
   return supabase.storage.from('school-assets').getPublicUrl(key.includes('/') ? key : `logos/${key}`).data.publicUrl;
 }
 export async function paymentAction(action: 'prepare' | 'checkout' | 'verify', payload: Record<string, unknown>) {
-  const { data, error } = await supabase.functions.invoke('application-payments', { body: { action, ...payload } });
+  const { data, error } = await supabase.functions.invoke(`payments/${action === 'checkout' ? 'initiate' : action}`, { body: payload });
   if (error) {
     let message = 'We couldn’t complete this step. Please try again.';
     try { const response = await error.context?.json(); if (typeof response?.error === 'string') message = response.error; } catch { /* No response on network failure. */ }
@@ -42,8 +42,19 @@ export type Application = { id: string; school_id: string; class_id: string; ful
 export async function loadApplications(userId: string) {
   const [applications, payments] = await Promise.all([
     supabase.from('applicants').select('id,school_id,class_id,full_name,status,application_date,application_data,schools(name),classes(name)').eq('applicant_user_id', userId).order('application_date', { ascending: false }),
-    supabase.from('application_payment_requests').select('id,school_id,class_id,amount,currency,application_id,checkout_url,paid_at,tx_ref,form_data,customer_email,created_at,schools(name),classes(name)').eq('user_id', userId).is('application_id', null).order('created_at', { ascending: false }),
+    supabase.from('application_payment_requests').select('id,school_id,class_id,amount,currency,application_id,checkout_url,pesapal_order_tracking_id,payment_environment,payment_status,paid_at,tx_ref,form_data,customer_email,created_at,schools(name),classes(name)').eq('user_id', userId).is('application_id', null).order('created_at', { ascending: false }),
   ]);
   if (applications.error || payments.error) throw new Error('Your applications could not be loaded. Please try again.');
   return { applications: applications.data as unknown as Application[], payments: payments.data as unknown as PaymentRequest[] };
+}
+
+export async function verifyPesapalPayment(orderTrackingId: string) {
+  const { data, error } = await supabase.functions.invoke(`payments/pesapal/status/${encodeURIComponent(orderTrackingId)}`, { method: 'GET' });
+  if (error) {
+    let message = 'Could not confirm your payment. Please check again.';
+    try { message = (await error.context.json()).error || message; } catch { /* offline */ }
+    throw new Error(message);
+  }
+  if (!data?.request || !data?.payment_status) throw new Error('Payment status is unavailable.');
+  return data as { request: PaymentRequest; merchant_reference: string; payment_status: string };
 }

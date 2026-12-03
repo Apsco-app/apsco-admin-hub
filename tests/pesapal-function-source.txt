@@ -1,0 +1,476 @@
+// ../../../Desktop/apsco/supabase/functions/_shared/admissions.mjs
+var CLASS_CODES = ["Baby Class", "Middle Class", "Top Class", ...Array.from({ length: 7 }, (_, i) => `P.${i + 1}`), ...Array.from({ length: 6 }, (_, i) => `S.${i + 1}`)];
+var GRADES = ["D1", "D2", "C3", "C4", "C5", "C6", "P7", "P8", "F9"];
+var EXTRA_FIELDS = {
+  studentNin: ["Student NIN", "text"],
+  nin: ["Parent NIN", "text"],
+  lin: ["Learner Identification Number", "text"],
+  birthCertificate: ["Proof of birth", "file"],
+  passportPhoto: ["Passport photograph", "image"],
+  religion: ["Religion", "text"],
+  occupation: ["Parent occupation", "text"],
+  workplace: ["Parent workplace", "text"],
+  healthInfo: ["Medical information", "text"]
+};
+var DISTRICTS = "Abim,Adjumani,Agago,Alebtong,Amolatar,Amudat,Amuria,Amuru,Apac,Arua,Budaka,Bududa,Bugiri,Bugweri,Buhweju,Buikwe,Bukedea,Bukomansimbi,Bukwo,Bulambuli,Buliisa,Bundibugyo,Bunyangabu,Bushenyi,Busia,Butaleja,Butambala,Butebo,Buvuma,Buyende,Dokolo,Fort Portal,Gomba,Gulu,Hoima,Ibanda,Iganga,Isingiro,Jinja,Kaabong,Kabale,Kabarole,Kaberamaido,Kagadi,Kakumiro,Kalaki,Kalangala,Kaliro,Kalungu,Kampala,Kamuli,Kamwenge,Kanungu,Kapchorwa,Kapelebyong,Karenga,Kasanda,Kasese,Katakwi,Kayunga,Kazo,Kibaale,Kiboga,Kibuku,Kikuube,Kiruhura,Kiryandongo,Kisoro,Kitagwenda,Kitgum,Koboko,Kole,Kotido,Kumi,Kwania,Kween,Kyankwanzi,Kyegegwa,Kyenjojo,Kyotera,Lamwo,Lira,Luuka,Luwero,Lwengo,Lyantonde,Madi-Okollo,Manafwa,Maracha,Masaka,Masindi,Mayuge,Mbale,Mbarara,Mitooma,Mityana,Moroto,Moyo,Mpigi,Mubende,Mukono,Nabilatuk,Nakapiripirit,Nakaseke,Nakasongola,Namaysingo,Namisindwa,Namutumba,Napak,Nebbi,Ngora,Ntoroko,Ntungamo,Nwoya,Obongi,Omoro,Otuke,Oyam,Pader,Pakwach,Pallisa,Rakai,Rubanda,Rubirizi,Rukiga,Rukungiri,Rwampara,Sembabule,Serere,Sheema,Sironko,Soroti,Tororo,Wakiso,Yumbe,Zombo".split(",");
+var today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).format(/* @__PURE__ */ new Date());
+function classCode(name, settings = {}, id = "") {
+  const mapped = settings.class_levels?.[id];
+  if (CLASS_CODES.includes(mapped)) return mapped;
+  const n = String(name || "").trim().toLowerCase().replace(/\b(one|two|three|four|five|six|seven)\b/g, (w) => String(["one", "two", "three", "four", "five", "six", "seven"].indexOf(w) + 1)).replace(/[.\s_-]/g, "");
+  if (/^(baby|middle|top)(class)?$/.test(n)) return `${n.startsWith("baby") ? "Baby" : n.startsWith("middle") ? "Middle" : "Top"} Class`;
+  const m = n.match(/^(p|primary|s|senior|secondary)([1-7])$/);
+  if (m && (m[1][0] === "p" || Number(m[2]) <= 6)) return `${m[1][0].toUpperCase()}.${m[2]}`;
+  return null;
+}
+function age(dob, now = today()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || "") || !Number.isFinite(Date.parse(dob)) || new Date(dob).toISOString().slice(0, 10) !== dob || dob > now) return null;
+  const [y, m, d] = dob.split("-").map(Number), [ny, nm, nd] = now.split("-").map(Number);
+  return ny - y - (nm < m || nm === m && nd < d ? 1 : 0);
+}
+function aggregate(values) {
+  const grades = ["pleEnglish", "pleMath", "pleScience", "pleSst"].map((k) => values[k]);
+  return grades.every((v) => GRADES.includes(v)) ? grades.reduce((sum, g) => sum + Number(g.slice(1)), 0) : null;
+}
+function normalizePhone(value) {
+  let p = String(value || "").replace(/[\s()-]/g, "");
+  if (/^0\d{9}$/.test(p)) p = "+256" + p.slice(1);
+  if (/^256\d{9}$/.test(p)) p = "+" + p;
+  return p;
+}
+var field = (id, label, step, type = "text", required = true, options = []) => ({ id, label, step, type, required, options });
+function fieldsFor(code, config, values = {}) {
+  const fields = [
+    field("firstName", "First name", 0),
+    field("middleName", "Middle name", 0, "text", false),
+    field("surname", "Surname", 0),
+    field("dateOfBirth", "Date of birth", 0, "date"),
+    field("gender", "Gender", 0, "select", true, ["Female", "Male"]),
+    field("attendedSchool", "Has the student attended school before?", 0, "select", true, ["Yes", "No"]),
+    ...values.attendedSchool === "Yes" ? [field("formerSchool", "Previous school", 0)] : [],
+    field("parentName", "Parent / guardian full name", 1),
+    field("relationship", "Relationship to student", 1, "select", true, ["Mother", "Father", "Guardian"]),
+    field("phone", "Phone number", 1, "tel"),
+    field("email", "Email address", 1, "email", false),
+    field("district", "District of residence", 1, "district"),
+    field("academicYear", "Academic year", 2, "select", true, (config.academic_years || []).map(String)),
+    field("entryTerm", "Entry term", 2, "select", true, config.entry_terms || []),
+    ...(config.boarding_options || []).length ? [field("boarding", "Day or boarding", 2, "select", true, config.boarding_options)] : []
+  ];
+  const report = () => fields.push(field("report", "Most recent school report", 3, "file"));
+  if (/^P\.[2-7]$/.test(code || "") || /^S\.[2-4]$/.test(code || "")) {
+    fields.push(field("previousClass", "Previous class", 3, "select", true, code.startsWith("P") ? CLASS_CODES.filter((c) => c.startsWith("P.")) : CLASS_CODES.filter((c) => /^S\.[1-4]$/.test(c))));
+    report();
+  }
+  if (code === "S.1") {
+    fields.push(field("pleIndex", "PLE index number", 3), field("pleYear", "PLE examination year", 3, "year"));
+    if (config.allow_pending_ple) fields.push(field("plePending", "Are PLE results pending?", 3, "select", true, ["No", "Yes"]));
+    if (!(config.allow_pending_ple && values.plePending === "Yes")) {
+      ["pleEnglish", "pleMath", "pleScience", "pleSst"].forEach((id, i) => fields.push(field(id, ["English grade", "Mathematics grade", "Integrated Science grade", "Social Studies with Religious Education grade"][i], 3, "select", true, GRADES)));
+      fields.push(field("pleSlip", "PLE results slip", 3, "file"));
+    }
+  }
+  if (code === "S.5") fields.push(field("uceIndex", "UCE index number", 3), field("uceYear", "UCE examination year", 3, "year"), field("uceSlip", "UCE results slip", 3, "file"), field("subjectCombination", "Preferred A-Level combination", 3, "select", true, config.subject_combinations || []), field("alternativeCombination", "Alternative combination", 3, "select", false, config.subject_combinations || []));
+  if (code === "S.6") {
+    fields.push(field("previousCombination", "Previous A-Level combination", 3));
+    report();
+  }
+  for (const extra of config.additional_requirements || []) {
+    if (!EXTRA_FIELDS[extra.id] || extra.classes?.length && !extra.classes.includes(code)) continue;
+    const [label, type] = EXTRA_FIELDS[extra.id];
+    fields.push(field(extra.id, label, 3, type, extra.required === true));
+  }
+  return fields;
+}
+function validate(values, docs, code, config, step = null, now = today()) {
+  const errors = {};
+  if (!code) errors.classId = "Choose a supported class.";
+  for (const f of fieldsFor(code, config, values).filter((f2) => step === null || f2.step === step)) {
+    const v = values[f.id];
+    const file = ["file", "image"].includes(f.type);
+    if (file) {
+      if (f.required && !docs?.[f.id]?.id) errors[f.id] = `Upload ${f.label.toLowerCase()}.`;
+      continue;
+    }
+    if (f.required && !String(v || "").trim()) {
+      errors[f.id] = `Enter ${f.label.toLowerCase()}.`;
+      continue;
+    }
+    if (!v) continue;
+    if (typeof v !== "string" || v.length > 500) {
+      errors[f.id] = "Keep this answer under 500 characters.";
+      continue;
+    }
+    if (f.type === "select" && !f.options.includes(v)) errors[f.id] = "Choose an available option.";
+    if (f.type === "date" && (age(v, now) === null || age(v, now) > 100)) errors[f.id] = "Choose a valid date of birth.";
+    if (f.type === "tel" && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(v))) errors[f.id] = "Enter a valid phone number, including country code.";
+    if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.id] = "Enter a valid email address.";
+    if (f.type === "year" && (!/^\d{4}$/.test(v) || +v < 1980 || +v > +now.slice(0, 4))) errors[f.id] = "Enter a valid examination year.";
+  }
+  if ((step === null || step === 3) && values.alternativeCombination && values.alternativeCombination === values.subjectCombination) errors.alternativeCombination = "Choose a different alternative.";
+  if (step === null && values.declaration !== true) errors.declaration = "Please confirm the declaration.";
+  if (values.consent !== true) errors.consent = "Please confirm that you can provide the student\u2019s information.";
+  return errors;
+}
+function snapshot(values, docs, code, config) {
+  const result = { _schemaVersion: 2, _classCode: code, _documents: {}, _fieldLabels: {} };
+  for (const f of fieldsFor(code, config, values)) {
+    if (["file", "image"].includes(f.type)) {
+      if (docs[f.id]) result._documents[f.id] = docs[f.id];
+    } else if (values[f.id]) result[f.id] = String(values[f.id]).trim();
+    result._fieldLabels[f.id] = f.label;
+  }
+  result.phone = normalizePhone(result.phone);
+  result.fullName = [result.firstName, result.middleName, result.surname].filter(Boolean).join(" ");
+  if (code === "S.1" && result.plePending !== "Yes") result.pleAggregates = aggregate(values);
+  result._consent = { version: 1, confirmed: values.consent === true, declaration: values.declaration === true };
+  return result;
+}
+
+// ../../../Desktop/apsco/supabase/functions/_shared/admission-validation.ts
+async function validateAdmission(db, userId, body) {
+  const input = body.form_data;
+  if (input?._schemaVersion !== 2) return;
+  const [settings, schoolClass, profile] = await Promise.all([
+    db.from("admission_form_settings").select("*").eq("school_id", body.school_id).single(),
+    db.from("classes").select("id,name").eq("id", body.class_id).eq("school_id", body.school_id).single(),
+    db.from("student_profiles").select("id").eq("id", input._studentProfileId).eq("user_id", userId).single()
+  ]);
+  if (settings.error || schoolClass.error || profile.error) throw new Error("School or student profile could not be found. Refresh and try again.");
+  const config = settings.data, code = classCode(schoolClass.data.name, config, body.class_id);
+  const values = { ...input, consent: input._consent?.confirmed === true, declaration: input._consent?.declaration === true };
+  const documents = input._documents;
+  if (!documents || typeof documents !== "object" || Array.isArray(documents)) throw new Error("Check your documents.");
+  const errors = validate(values, documents, code, config);
+  if (Object.keys(errors).length) throw new Error(String(Object.values(errors)[0]));
+  const trusted = {};
+  for (const field2 of fieldsFor(code, config, values).filter((f) => ["file", "image"].includes(f.type))) {
+    if (!documents[field2.id]) continue;
+    const { data, error } = await db.from("admission_documents").select("*").eq("id", documents[field2.id].id).eq("user_id", userId).single();
+    if (error || !data) throw new Error(`Upload ${field2.label.toLowerCase()} again.`);
+    if (field2.type === "image" && !data.mime_type.startsWith("image/")) throw new Error("Choose a JPG or PNG photograph.");
+    trusted[field2.id] = { id: data.id, name: data.name, path: data.path, mime_type: data.mime_type, size: data.size };
+  }
+  body.form_data = { ...snapshot(values, trusted, code, config), _studentProfileId: profile.data.id, _consent: { ...input._consent, recordedAt: (/* @__PURE__ */ new Date()).toISOString() } };
+}
+
+// ../../../Desktop/apsco/supabase/functions/_shared/payments.ts
+import { createClient } from "npm:@supabase/supabase-js@2.89.0";
+
+// ../../../Desktop/apsco/supabase/functions/_shared/pesapal.mjs
+var PaymentError = class extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+};
+var isUUID = (value) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+var validEmail = (value) => typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+function validCheckoutUrl(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname === "cybqa.pesapal.com" && !u.port && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+function paymentStatus(tx) {
+  const code = Number(tx?.status_code), description = String(tx?.payment_status_description || "").toUpperCase();
+  if (code === 3 || description === "REVERSED") return "REVERSED";
+  if (code === 2 || description === "FAILED") return "FAILED";
+  if (code === 1 && description === "COMPLETED") return "COMPLETED";
+  return "PENDING";
+}
+function paymentMatches(request, tx) {
+  return tx?.merchant_reference === request.tx_ref && tx?.currency === request.currency && Number.isFinite(Number(tx?.amount)) && Number(tx.amount) === Number(request.amount);
+}
+function readConfig(get) {
+  const config = {
+    environment: get("PESAPAL_ENV"),
+    baseUrl: get("PESAPAL_BASE_URL")?.replace(/\/$/, ""),
+    key: get("PESAPAL_CONSUMER_KEY"),
+    secret: get("PESAPAL_CONSUMER_SECRET"),
+    ipnUrl: get("PESAPAL_IPN_URL"),
+    callbackUrl: get("PESAPAL_CALLBACK_URL")
+  };
+  if (config.environment !== "sandbox" || config.baseUrl !== "https://cybqa.pesapal.com/pesapalv3" || !config.key || !config.secret) throw new PaymentError("Payments are not configured yet. Please try again later.", 503);
+  for (const [name, value] of [["ipn", config.ipnUrl], ["callback", config.callbackUrl]]) {
+    try {
+      const u = new URL(value);
+      const local = name === "callback" && ["localhost", "127.0.0.1"].includes(u.hostname) && u.protocol === "http:";
+      if (!local && u.protocol !== "https:" || u.username || u.password || u.hash) throw new Error();
+    } catch {
+      throw new PaymentError("Payment return addresses are not configured yet.", 503);
+    }
+  }
+  return config;
+}
+function createPesapal(config, { fetcher = fetch, now = Date.now } = {}) {
+  let cachedToken, expiresAt = 0, tokenFlight, ipnFlight, cachedIpn;
+  const hasError = (result) => !!(result?.error && (result.error.code || result.error.message || result.error.error_type));
+  async function token() {
+    if (cachedToken && now() < expiresAt) return cachedToken;
+    if (!tokenFlight) tokenFlight = (async () => {
+      const response = await fetcher(`${config.baseUrl}/api/Auth/RequestToken`, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ consumer_key: config.key, consumer_secret: config.secret }),
+        signal: AbortSignal.timeout(2e4)
+      });
+      const data = await response.json();
+      if (!response.ok || Number(data.status) !== 200 || hasError(data) || !data.token) throw new PaymentError("Payment connection is unavailable. Please try again.", 503);
+      cachedToken = data.token;
+      const expiry = Date.parse(data.expiryDate);
+      expiresAt = Math.min(Number.isFinite(expiry) ? expiry : now() + 3e5, now() + 3e5) - 3e4;
+      return cachedToken;
+    })().finally(() => {
+      tokenFlight = void 0;
+    });
+    return tokenFlight;
+  }
+  async function request(path, body, retry = true) {
+    const response = await fetcher(`${config.baseUrl}/api/${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
+      ...body ? { body: JSON.stringify(body) } : {},
+      signal: AbortSignal.timeout(2e4)
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new PaymentError("Payment service returned an unreadable response. Check status before retrying.", 503);
+    }
+    if ((response.status === 401 || Number(result.status) === 401) && retry) {
+      cachedToken = void 0;
+      expiresAt = 0;
+      return request(path, body, false);
+    }
+    if (response.ok && path.startsWith("Transactions/GetTransactionStatus?") && result.error?.code === "payment_details_not_found" && Number(result.status_code) === 0 && typeof result.merchant_reference === "string" && result.merchant_reference) return result;
+    if (!response.ok || result.status && Number(result.status) !== 200 || hasError(result)) {
+      throw new PaymentError("Payment service is unavailable. Check payment status before trying again.", 503);
+    }
+    return result;
+  }
+  async function notificationId(store) {
+    if (cachedIpn) return cachedIpn;
+    if (!ipnFlight) ipnFlight = (async () => {
+      const existing = await store.read();
+      const list = await request("URLSetup/GetIpnList");
+      const entries = Array.isArray(list) ? list : [];
+      const active = entries.filter((item) => item.url === config.ipnUrl && Number(item.ipn_status) !== 0 && (item.ipn_notification_type_description === "POST" || item.ipn_notification_type === "POST" || Number(item.notification_type) === 1));
+      let id = active.find((item) => item.ipn_id === existing)?.ipn_id || active[0]?.ipn_id;
+      if (!isUUID(id)) id = (await request("URLSetup/RegisterIPN", { url: config.ipnUrl, ipn_notification_type: "POST" })).ipn_id;
+      if (!isUUID(id)) throw new PaymentError("Payment notifications could not be configured.", 503);
+      await store.write(id);
+      cachedIpn = id;
+      return id;
+    })().finally(() => {
+      ipnFlight = void 0;
+    });
+    return ipnFlight;
+  }
+  return { token, request, notificationId, async status(id) {
+    if (!isUUID(id)) throw new PaymentError("Invalid payment reference.");
+    return request(`Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(id)}`);
+  } };
+}
+
+// ../../../Desktop/apsco/supabase/functions/_shared/payments.ts
+var admin = () => createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+var provider;
+var requireCheckoutConfig = () => readConfig((name) => Deno.env.get(name));
+var pesapal = () => provider ||= createPesapal(requireCheckoutConfig());
+var publicRequest = (r) => ({
+  id: r.id,
+  amount: Number(r.amount),
+  currency: r.currency,
+  tx_ref: r.tx_ref,
+  merchant_reference: r.tx_ref,
+  order_tracking_id: r.pesapal_order_tracking_id,
+  redirect_url: r.checkout_url,
+  checkout_url: r.checkout_url,
+  payment_status: r.payment_status || (r.application_id ? "COMPLETED" : "PENDING"),
+  environment: r.payment_environment,
+  application_id: r.application_id,
+  paid_at: r.paid_at,
+  form_data: r.form_data,
+  customer_email: r.customer_email,
+  school_id: r.school_id,
+  class_id: r.class_id
+});
+async function complete(db, request) {
+  if (Number(request.amount) !== 0) throw new PaymentError("Payment must be verified first.", 409);
+  const { data, error } = await db.rpc("complete_application_payment", { p_request_id: request.id });
+  if (error) throw new PaymentError("Could not submit your application. Please check status again.", 503);
+  return data;
+}
+async function verify(db, request, trackingId = request.pesapal_order_tracking_id) {
+  if (Number(request.amount) === 0) return { request: request.application_id ? request : await complete(db, request), payment_status: "COMPLETED" };
+  if (request.payment_provider !== "pesapal") throw new PaymentError("This earlier payment needs support review. Please do not pay again.", 409);
+  if (!trackingId) return { request, payment_status: "PENDING" };
+  if (request.payment_environment !== requireCheckoutConfig().environment || !isUUID(trackingId) || request.pesapal_order_tracking_id && request.pesapal_order_tracking_id !== trackingId) throw new PaymentError("Payment reference does not match.", 409);
+  const tx = await pesapal().status(trackingId);
+  const status = paymentStatus(tx);
+  if (tx.merchant_reference !== request.tx_ref || ["COMPLETED", "REVERSED"].includes(status) && !paymentMatches(request, tx)) {
+    throw new PaymentError("Payment details need review. Contact support with your reference; do not pay again.", 409);
+  }
+  const { data, error } = await db.rpc("reconcile_pesapal_payment", {
+    p_request_id: request.id,
+    p_tracking_id: trackingId,
+    p_reference: tx.merchant_reference,
+    p_amount: Number.isFinite(Number(tx.amount)) ? Number(tx.amount) : null,
+    p_currency: tx.currency || null,
+    p_status: status,
+    p_environment: requireCheckoutConfig().environment
+  });
+  if (error) throw new PaymentError("Could not save your payment status. Check again before paying.", 503);
+  return { request: data, payment_status: data.payment_status };
+}
+async function ipnStore(db) {
+  const config = requireCheckoutConfig();
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(config.key)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const key = `${config.environment}:${hash}:${config.ipnUrl}`;
+  return {
+    async read() {
+      const { data, error } = await db.from("payment_provider_ipns").select("notification_id").eq("cache_key", key).maybeSingle();
+      if (error) throw new PaymentError("Payment notifications are unavailable.", 503);
+      return data?.notification_id;
+    },
+    async write(id) {
+      const { error } = await db.from("payment_provider_ipns").upsert({ cache_key: key, notification_id: id });
+      if (error) throw new PaymentError("Payment notifications could not be saved.", 503);
+    }
+  };
+}
+async function checkout(db, request) {
+  if (request.application_id) return request;
+  if (Number(request.amount) === 0) return complete(db, request);
+  const config = requireCheckoutConfig();
+  if (request.payment_provider !== "pesapal" || request.payment_environment !== config.environment) throw new PaymentError("This earlier payment needs support review. Please do not pay again.", 409);
+  if (request.pesapal_order_tracking_id) return (await verify(db, request)).request;
+  if (!/^[A-Za-z0-9_.:-]{1,50}$/.test(request.tx_ref)) throw new PaymentError("Invalid payment reference.");
+  const email = String(request.customer_email || "").trim(), phone = String(request.form_data.phone || "").replace(/[\s()-]/g, "");
+  if (!validEmail(email) && !/^\+?\d{9,15}$/.test(phone)) throw new PaymentError("Add an email or phone number for your payment.");
+  const notificationId = await pesapal().notificationId(await ipnStore(db));
+  const { data: claimed, error } = await db.from("application_payment_requests").update({ checkout_started_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", request.id).is("checkout_started_at", null).select("id").maybeSingle();
+  if (error) throw new PaymentError("Could not prepare checkout.", 503);
+  if (!claimed) throw new PaymentError("Checkout is being prepared. Check status shortly. If it does not appear, contact support with your reference.", 409);
+  const names = String(request.form_data.parentName || request.form_data.guardianName || "Parent Guardian").trim().split(/\s+/);
+  const result = await pesapal().request("Transactions/SubmitOrderRequest", {
+    id: request.tx_ref,
+    currency: request.currency,
+    amount: Number(request.amount),
+    description: "APSCO school application fee",
+    callback_url: config.callbackUrl,
+    notification_id: notificationId,
+    billing_address: {
+      ...validEmail(email) ? { email_address: email } : {},
+      .../^\+?\d{9,15}$/.test(phone) ? { phone_number: phone } : {},
+      first_name: names[0],
+      last_name: names.slice(1).join(" ") || names[0],
+      country_code: "UG"
+    }
+  });
+  if (!isUUID(result.order_tracking_id) || result.merchant_reference !== request.tx_ref || !validCheckoutUrl(result.redirect_url)) throw new PaymentError("Checkout needs review. Check status before trying again.", 503);
+  const { data: saved, error: saveError } = await db.rpc("bind_pesapal_order", {
+    p_request_id: request.id,
+    p_tracking_id: result.order_tracking_id,
+    p_redirect_url: result.redirect_url
+  });
+  if (saveError) throw new PaymentError("Checkout could not be saved. Contact support with your reference before trying again.", 503);
+  return saved;
+}
+
+// ../../../Desktop/apsco/supabase/functions/_shared/payment-handler.ts
+var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Cache-Control": "no-store" };
+var json = (body, status = 200) => Response.json(body, { status, headers: cors });
+async function handlePayment(req, legacy = false) {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const path = new URL(req.url).pathname.replace(/^.*\/payments\/?/, "");
+  try {
+    const db = admin();
+    const isIPN = !legacy && path === "pesapal/ipn";
+    const isStatus = !legacy && path.startsWith("pesapal/status/");
+    if (isStatus && req.method !== "GET" || !isStatus && req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    let user;
+    if (!isIPN) {
+      const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+      if (!token) throw new PaymentError("Sign in to continue.", 401);
+      const auth = await db.auth.getUser(token);
+      if (auth.error || !auth.data.user) throw new PaymentError("Please sign in again.", 401);
+      user = auth.data.user;
+    }
+    let body = {};
+    if (req.method === "POST") {
+      const raw = await req.text();
+      if (raw.length > 1e5) throw new PaymentError("Request is too large.");
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        throw new PaymentError("Invalid request.");
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) throw new PaymentError("Invalid request.");
+    }
+    if (isIPN) {
+      const { OrderTrackingId: id, OrderMerchantReference: reference, OrderNotificationType: type } = body;
+      if (!isUUID(id) || !/^[A-Za-z0-9_.:-]{1,50}$/.test(reference || "") || type !== "IPNCHANGE") throw new PaymentError("Invalid notification.");
+      const { data: request2, error: error2 } = await db.from("application_payment_requests").select("*").eq("tx_ref", reference).eq("payment_provider", "pesapal").maybeSingle();
+      if (error2) throw new PaymentError("Payment lookup unavailable.", 503);
+      if (!request2) throw new PaymentError("Payment not found.", 404);
+      await verify(db, request2, id);
+      return json({ orderNotificationType: "IPNCHANGE", orderTrackingId: id, orderMerchantReference: reference, status: 200 });
+    }
+    if (isStatus) {
+      const id = path.slice("pesapal/status/".length);
+      if (!isUUID(id)) throw new PaymentError("Invalid payment reference.");
+      const { data: request2, error: error2 } = await db.from("application_payment_requests").select("*").eq("pesapal_order_tracking_id", id).eq("user_id", user.id).maybeSingle();
+      if (error2) throw new PaymentError("Payment lookup unavailable.", 503);
+      if (!request2) throw new PaymentError("Payment not found for this account.", 404);
+      const result = await verify(db, request2);
+      return json({ ...publicRequest(result.request), request: publicRequest(result.request), payment_status: result.payment_status });
+    }
+    const action = legacy ? body.action : path === "prepare" ? "prepare" : path === "initiate" ? "checkout" : path === "verify" ? "verify" : "";
+    if (action === "prepare") {
+      if (!isUUID(body.school_id) || !isUUID(body.class_id) || !isUUID(body.request_key) || !Number.isSafeInteger(body.expected_amount) || body.expected_amount < 0 || !body.form_data || typeof body.form_data !== "object" || Array.isArray(body.form_data)) throw new PaymentError("Please review your application details.");
+      try {
+        await validateAdmission(db, user.id, body);
+      } catch (e) {
+        throw new PaymentError(e.message);
+      }
+      const email = String(body.customer_email || user.email || "").trim();
+      if (body.expected_amount > 0) {
+        requireCheckoutConfig();
+        if (!validEmail(email) && !/^\+?\d{9,15}$/.test(String(body.form_data.phone || "").replace(/[\s()-]/g, ""))) throw new PaymentError("Add an email or phone number for payment.");
+      }
+      const dob = body.form_data.dateOfBirth;
+      if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || !Number.isFinite(Date.parse(dob)) || new Date(dob).toISOString().slice(0, 10) !== dob)) throw new PaymentError("Enter a valid date of birth.");
+      const { data, error: error2 } = await db.rpc("prepare_application_payment", {
+        p_user_id: user.id,
+        p_request_key: body.request_key,
+        p_school_id: body.school_id,
+        p_class_id: body.class_id,
+        p_form_data: body.form_data,
+        p_email: email,
+        p_expected_amount: body.expected_amount
+      });
+      if (error2) throw new PaymentError(error2.message);
+      const request2 = Number(data.amount) === 0 ? await complete(db, data) : data;
+      return json({ request: publicRequest(request2) });
+    }
+    if (!["checkout", "verify"].includes(action)) return json({ error: "Endpoint not found" }, 404);
+    if (!isUUID(body.request_id)) throw new PaymentError("Application payment reference is missing.");
+    const { data: request, error } = await db.from("application_payment_requests").select("*").eq("id", body.request_id).eq("user_id", user.id).maybeSingle();
+    if (error) throw new PaymentError("Payment lookup unavailable.", 503);
+    if (!request) throw new PaymentError("Payment not found.", 404);
+    const updated = action === "checkout" ? await checkout(db, request) : (await verify(db, request)).request;
+    return json({ ...publicRequest(updated), request: publicRequest(updated) });
+  } catch (error) {
+    if (error instanceof PaymentError) return json({ error: error.message }, error.status);
+    console.error("Payment request failed");
+    return json({ error: "Payment service is unavailable. Check status before trying again." }, 503);
+  }
+}
+
+// ../../../Desktop/apsco/supabase/functions/payments/index.ts
+Deno.serve((req) => handlePayment(req));

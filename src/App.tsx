@@ -30,6 +30,7 @@ const ParentLayout = lazy(() => import('./pages/parents/ParentLayout'));
 const FindSchools = lazy(() => import('./pages/parents/FindSchools'));
 const SchoolDetail = lazy(() => import('./pages/parents/SchoolDetail'));
 const ApplyToSchool = lazy(() => import('./pages/parents/ApplyToSchool'));
+const PaymentCallback = lazy(() => import('./pages/parents/PaymentCallback'));
 const ParentAuth = lazy(() => import('./pages/parents/ParentAuth'));
 const MyApplications = lazy(() => import('./pages/parents/MyApplications'));
 
@@ -62,6 +63,7 @@ const App = () => (
             </Route>
 
             {/* Legal Pages */}
+            <Route path="/payment/callback" element={<PaymentCallback />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<TermsAndConditions />} />
 
