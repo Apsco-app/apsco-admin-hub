@@ -14,7 +14,7 @@ export function admissionsClient(db, uuid) {
         db.from('admission_documents').select('*').eq('user_id',userId).order('created_at',{ascending:false}).limit(100),
       ]);
       const [config,classes,enabled,profiles,drafts,settings,school,documents]=results.map(check);
-      return {config,classes:classes.filter(c=>c.accepting_applications!==false && enabled.some(f=>f.class_id===c.id&&f.is_admissions_enabled)),profiles,drafts,settings,school,documents};
+      return {config,classes:classes.filter(c=>c.accepting_applications!==false && (config.class_configs?.[c.id]?.is_open ?? enabled.some(f=>f.class_id===c.id&&f.is_admissions_enabled))),profiles,drafts,settings,school,documents};
     },
     async saveDraft(draft,data,classId) {
       return check(await db.rpc('save_admission_draft',{p_id:draft.id,p_school_id:draft.school_id,p_class_id:classId,p_profile_id:draft.profile_id,p_request_key:draft.request_key,p_data:data,p_revision:draft.revision}));

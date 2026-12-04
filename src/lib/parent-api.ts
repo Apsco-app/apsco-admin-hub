@@ -5,16 +5,16 @@ const admissionsColumns = 'school_id,is_open,deadline_date,decision_date,applica
 export async function loadSchools() {
   const [schools, settings] = await Promise.all([
     supabase.from('schools').select(schoolColumns).eq('status', 'verified').order('name').limit(1000),
-    supabase.from('admissions_settings').select(admissionsColumns).limit(1000),
+    supabase.from('class_admissions_options').select('*').limit(1000),
   ]);
   if (schools.error || settings.error) throw new Error('Schools could not be loaded. Please try again.');
-  return { schools: schools.data as School[], settings: settings.data as Admissions[] };
+  return { schools: schools.data as School[], settings: [...new Set(settings.data.map(c=>c.school_id))].map(school_id=>({school_id,is_open:settings.data.some(c=>c.school_id===school_id&&c.accepting_applications),deadline_date:null,decision_date:null,application_fee_amount:Math.min(...settings.data.filter(c=>c.school_id===school_id).map(c=>Number(c.application_fee_amount))),application_fee_currency:'UGX'})) as Admissions[] };
 }
 export async function loadSchool(id: string) {
   const [school, settings, classes, configs] = await Promise.all([
     supabase.from('schools').select(schoolColumns).eq('id', id).eq('status', 'verified').maybeSingle(),
     supabase.from('admissions_settings').select(admissionsColumns).eq('school_id', id).maybeSingle(),
-    supabase.from('classes').select('id,school_id,name,accepting_applications').eq('school_id', id).order('name'),
+    supabase.from('class_admissions_options').select('*').eq('school_id', id).order('name'),
     supabase.from('class_field_config').select('class_id,school_id,is_admissions_enabled,enabled_fields').eq('school_id', id),
   ]);
   if (school.error || settings.error || classes.error || configs.error) throw new Error('School details could not be loaded. Please try again.');

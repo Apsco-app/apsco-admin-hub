@@ -17,7 +17,7 @@ export function classCode(name, settings = {}, id = '') {
   if (/^(baby|middle|top)(class)?$/.test(n)) return `${n.startsWith('baby')?'Baby':n.startsWith('middle')?'Middle':'Top'} Class`;
   const m = n.match(/^(p|primary|s|senior|secondary)([1-7])$/);
   if (m && (m[1][0]==='p' || Number(m[2])<=6)) return `${m[1][0].toUpperCase()}.${m[2]}`;
-  return null;
+  return !m && name ? 'General' : null;
 }
 export function age(dob, now = today()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || '') || !Number.isFinite(Date.parse(dob)) || new Date(dob).toISOString().slice(0,10)!==dob || dob>now) return null;
@@ -109,3 +109,4 @@ export function uploadError(file) {
   if (!Number.isFinite(file.size) || file.size<=0 || file.size>10*1024*1024) return 'Choose a file up to 10 MB.';
   return '';
 }
+

@@ -1,4 +1,10 @@
-// ../../../Desktop/apsco/supabase/functions/_shared/admissions.mjs
+// ../apsco/supabase/functions/_shared/class-admissions.mjs
+function classAdmissions(config = {}, settings = {}, classId = "") {
+  const override = config.class_configs?.[classId];
+  return { config: { ...config, ...override }, settings: { ...settings, ...override } };
+}
+
+// ../apsco/supabase/functions/_shared/admissions.mjs
 var CLASS_CODES = ["Baby Class", "Middle Class", "Top Class", ...Array.from({ length: 7 }, (_, i) => `P.${i + 1}`), ...Array.from({ length: 6 }, (_, i) => `S.${i + 1}`)];
 var GRADES = ["D1", "D2", "C3", "C4", "C5", "C6", "P7", "P8", "F9"];
 var EXTRA_FIELDS = {
@@ -21,7 +27,7 @@ function classCode(name, settings = {}, id = "") {
   if (/^(baby|middle|top)(class)?$/.test(n)) return `${n.startsWith("baby") ? "Baby" : n.startsWith("middle") ? "Middle" : "Top"} Class`;
   const m = n.match(/^(p|primary|s|senior|secondary)([1-7])$/);
   if (m && (m[1][0] === "p" || Number(m[2]) <= 6)) return `${m[1][0].toUpperCase()}.${m[2]}`;
-  return null;
+  return !m && name ? "General" : null;
 }
 function age(dob, now = today()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob || "") || !Number.isFinite(Date.parse(dob)) || new Date(dob).toISOString().slice(0, 10) !== dob || dob > now) return null;
@@ -127,7 +133,7 @@ function snapshot(values, docs, code, config) {
   return result;
 }
 
-// ../../../Desktop/apsco/supabase/functions/_shared/admission-validation.ts
+// ../apsco/supabase/functions/_shared/admission-validation.ts
 async function validateAdmission(db, userId, body) {
   const input = body.form_data;
   if (input?._schemaVersion !== 2) return;
@@ -137,7 +143,7 @@ async function validateAdmission(db, userId, body) {
     db.from("student_profiles").select("id").eq("id", input._studentProfileId).eq("user_id", userId).single()
   ]);
   if (settings.error || schoolClass.error || profile.error) throw new Error("School or student profile could not be found. Refresh and try again.");
-  const config = settings.data, code = classCode(schoolClass.data.name, config, body.class_id);
+  const config = classAdmissions(settings.data, {}, body.class_id).config, code = classCode(schoolClass.data.name, config, body.class_id);
   const values = { ...input, consent: input._consent?.confirmed === true, declaration: input._consent?.declaration === true };
   const documents = input._documents;
   if (!documents || typeof documents !== "object" || Array.isArray(documents)) throw new Error("Check your documents.");
@@ -154,10 +160,10 @@ async function validateAdmission(db, userId, body) {
   body.form_data = { ...snapshot(values, trusted, code, config), _studentProfileId: profile.data.id, _consent: { ...input._consent, recordedAt: (/* @__PURE__ */ new Date()).toISOString() } };
 }
 
-// ../../../Desktop/apsco/supabase/functions/_shared/payments.ts
+// ../apsco/supabase/functions/_shared/payments.ts
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 
-// ../../../Desktop/apsco/supabase/functions/_shared/pesapal.mjs
+// ../apsco/supabase/functions/_shared/pesapal.mjs
 var PaymentError = class extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -276,7 +282,7 @@ function createPesapal(config, { fetcher = fetch, now = Date.now } = {}) {
   } };
 }
 
-// ../../../Desktop/apsco/supabase/functions/_shared/payments.ts
+// ../apsco/supabase/functions/_shared/payments.ts
 var admin = () => createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 var provider;
 var requireCheckoutConfig = () => readConfig((name) => Deno.env.get(name));
@@ -382,7 +388,7 @@ async function checkout(db, request) {
   return saved;
 }
 
-// ../../../Desktop/apsco/supabase/functions/_shared/payment-handler.ts
+// ../apsco/supabase/functions/_shared/payment-handler.ts
 var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Cache-Control": "no-store" };
 var json = (body, status = 200) => Response.json(body, { status, headers: cors });
 async function handlePayment(req, legacy = false) {
@@ -472,5 +478,5 @@ async function handlePayment(req, legacy = false) {
   }
 }
 
-// ../../../Desktop/apsco/supabase/functions/application-payments/index.ts
+// ../apsco/supabase/functions/application-payments/index.ts
 Deno.serve((req) => handlePayment(req, true));

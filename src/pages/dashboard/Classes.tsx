@@ -243,7 +243,7 @@ const Classes = () => {
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    {/* Placeholder for future links/actions (kept the original structure) */}
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/admissions-settings?class=${classItem.id}`)}>Configure</Button>
                     <Button
                       variant="ghost"
                       size="sm"

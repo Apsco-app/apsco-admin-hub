@@ -15,10 +15,12 @@ test('Pesapal database: duplicate IPNs, ownership, amount checks, race recovery,
  grant usage on schema public,auth,storage to anon,authenticated,service_role;grant all on storage.objects to anon,authenticated,service_role;
  create policy legacy_storage on storage.objects for all using(true) with check(true);
  create table schools(id uuid primary key,user_id uuid not null);
- create table classes(id uuid primary key,school_id uuid references schools(id),accepting_applications boolean);
+ create table classes(id uuid primary key,school_id uuid references schools(id),accepting_applications boolean,name text default 'S.1');
  create table class_field_config(class_id uuid primary key,school_id uuid,is_admissions_enabled boolean);
- create table admissions_settings(id uuid primary key default gen_random_uuid(),school_id uuid unique,is_open boolean,deadline_date date);
- create table applicants(id uuid primary key default gen_random_uuid(),school_id uuid,class_id uuid,applicant_user_id uuid,full_name text,student_email text,phone text,date_of_birth date,gender text,former_school text,application_data jsonb,status text default 'pending');
+ create table admissions_settings(id uuid primary key default gen_random_uuid(),school_id uuid unique,is_open boolean,deadline_date date,decision_date date);
+ create type application_status as enum ('pending','accepted','rejected');
+ create table applicants(id uuid primary key default gen_random_uuid(),school_id uuid,class_id uuid,applicant_user_id uuid,full_name text,student_email text,phone text,date_of_birth date,gender text,former_school text,application_data jsonb,status application_status not null default 'pending',application_date timestamptz default now());
+ create table admissions(id uuid primary key default gen_random_uuid(),applicant_user_id uuid,school_id uuid,class_id uuid,status application_status not null default 'pending');
  grant all on schools,classes,applicants,admissions_settings,class_field_config to authenticated,anon,service_role;
  create policy legacy_applicants on applicants for all using(true) with check(true);
  insert into auth.users values('${parent}'),('${other}'),('${owner}');
@@ -30,6 +32,10 @@ test('Pesapal database: duplicate IPNs, ownership, amount checks, race recovery,
  await db.exec(await readFile(new URL('./fixtures/application-payments.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/202612020001_admissions_v2.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/202612030001_pesapal_sandbox.sql',import.meta.url),'utf8'));
+ // Include the real notification triggers and enum type: text-only fixtures missed this failure.
+ await db.exec(await readFile(new URL('./fixtures/admission-notifications.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/202612030002_notification_status_enum.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/202612040001_class_admissions.sql',import.meta.url),'utf8'));
  const as=async(id,role='authenticated')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec(`set role ${role}`);};
  await as(parent,'service_role');
  await db.query('update admissions_settings set application_fee_amount=50000 where school_id=$1',[school]);
@@ -63,5 +69,44 @@ test('Pesapal database: duplicate IPNs, ownership, amount checks, race recovery,
  await as(other);assert.equal((await db.query('select * from application_payment_requests')).rows.length,0);
  await as(owner);const report=(await db.query('select school_admission_payments($1) as report',[school])).rows[0].report;assert.equal(report.gross,0);assert.equal(report.total,0);
  await as(parent,'service_role');await reconcile('REVERSED');await reconcile('COMPLETED');assert.equal((await db.query('select payment_status from application_payment_requests where id=$1',[r.id])).rows[0].payment_status,'REVERSED');
+ // Free requests must submit without contacting a provider, and retries must be idempotent.
+ await db.query('update admissions_settings set application_fee_amount=0 where school_id=$1',[school]);
+ const free=await prepare({...form,_studentProfileId:randomUUID()},0);
+ const submitted=(await db.query('select * from complete_application_payment($1)',[free.id])).rows[0];
+ assert.ok(submitted.application_id);
+ assert.equal((await db.query('select * from complete_application_payment($1)',[free.id])).rows[0].application_id,submitted.application_id);
+ await db.exec('reset role');
+ assert.equal((await db.query('select count(*)::int as n from applicants where payment_request_id=$1',[free.id])).rows[0].n,1);
+ assert.equal((await db.query('select count(*)::int as n from notification_outbox')).rows[0].n,0);
+ await db.query("update applicants set status='accepted' where id=$1",[submitted.application_id]);
+ await db.query("update applicants set status='accepted' where id=$1",[submitted.application_id]);
+ assert.deepEqual((await db.query('select decision_status from notification_outbox')).rows,[{decision_status:'accepted'}]);
+ await db.query("update applicants set status='rejected' where id=$1",[submitted.application_id]);
+ assert.equal((await db.query('select count(*)::int as n from notification_outbox')).rows[0].n,2);
+ await db.query("insert into admissions(applicant_user_id,school_id,class_id,status) values($1,$2,$3,'accepted')",[parent,school,klass]);
+ assert.equal((await db.query('select count(*)::int as n from notification_outbox')).rows[0].n,3);
+
+ const config={is_open:true,application_fee_amount:12000,opening_date:null,deadline_date:null,decision_date:null,academic_years:[2026],entry_terms:['Term 1'],boarding_options:[],subject_combinations:[],additional_requirements:[{id:'religion',required:true,classes:[]}],allow_pending_ple:false};
+ const configure=(id,cfg)=>db.query('select save_class_admissions($1,$2,$3)',[school,id,cfg]);
+ await as(other);await assert.rejects(configure(klass,config),/access denied/);
+ await as(owner);await configure(klass,config);
+ await assert.rejects(configure(klass,{...config,application_fee_amount:-1}),/valid application fee/);
+ await assert.rejects(configure(klass,{...config,opening_date:'2027-02-01',deadline_date:'2027-01-01'}),/Closing date/);
+ await as(parent,'service_role');
+ await assert.rejects(prepare({...form,_studentProfileId:randomUUID()},0),/changed its application fee/);
+ const classPaid=await prepare({...form,_studentProfileId:randomUUID()},12000);assert.equal(Number(classPaid.amount),12000);
+ await db.exec('reset role');const sibling=randomUUID();
+ await db.query("insert into classes(id,school_id,accepting_applications,name) values($1,$2,true,'S.5')",[sibling,school]);
+ await db.query('insert into class_field_config(class_id,school_id,is_admissions_enabled) values($1,$2,true)',[sibling,school]);
+ await as(owner);await configure(sibling,{...config,application_fee_amount:25000,opening_date:'2099-01-01'});
+ const options=(await db.query('select id,application_fee_amount,accepting_applications from class_admissions_options where school_id=$1',[school])).rows;
+ assert.equal(Number(options.find(c=>c.id===klass).application_fee_amount),12000);
+ assert.equal(Number(options.find(c=>c.id===sibling).application_fee_amount),25000);
+ assert.equal(options.find(c=>c.id===sibling).accepting_applications,false);
+ await as(parent,'service_role');await assert.rejects(db.query('select * from prepare_application_payment($1,$2,$3,$4,$5,$6,$7)',[parent,randomUUID(),school,sibling,{...form,_studentProfileId:randomUUID()},'parent@example.com',25000]),/not opened/);
+ await as(owner);await configure(klass,{...config,deadline_date:'2020-01-01'});
+ await as(parent,'service_role');await assert.rejects(prepare({...form,_studentProfileId:randomUUID()},12000),/closed/);
  }finally{await db.close();}
 });
+
+

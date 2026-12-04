@@ -5,7 +5,7 @@ export type School = {
   fees_range: string | null; curriculum: string | null;
 };
 export type Admissions = { school_id: string; is_open: boolean; deadline_date: string | null; decision_date: string | null; application_fee_amount: number; application_fee_currency: string };
-export type SchoolClass = { id: string; school_id: string; name: string; accepting_applications: boolean | null };
+export type SchoolClass = { application_fee_amount?: number; application_fee_currency?:string; opening_date?:string; deadline_date?:string; id: string; school_id: string; name: string; accepting_applications: boolean | null };
 export type FieldConfig = { class_id: string; school_id: string; is_admissions_enabled: boolean; enabled_fields: unknown[] };
 export type Field = { id: string; label: string; required: boolean; type: string; placeholder?: string };
 export type PaymentRequest = { payment_status?: string; environment?: string; payment_environment?: string; order_tracking_id?: string; merchant_reference?: string; id: string; school_id: string; class_id: string; amount: number; currency: string; application_id: string | null; checkout_url: string | null; paid_at: string | null; tx_ref: string; form_data: Record<string, unknown>; customer_email: string; created_at?: string; schools?: { name: string }; classes?: { name: string } };
